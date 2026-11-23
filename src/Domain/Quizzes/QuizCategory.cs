@@ -6,6 +6,8 @@ public class QuizCategory
 {
     public QuizId QuizId { get; private set; }
     public CategoryId CategoryId { get; private set; }
+    public Quiz? Quiz { get; private set; }
+    public Category? Category { get; private set; }
 
     private QuizCategory(QuizId quizId, CategoryId categoryId)
     {

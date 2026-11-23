@@ -8,6 +8,7 @@ public class Quiz
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
     public QuizSettings Settings { get; private set; }
+    public ICollection<QuizCategory> QuizCategories { get; private set; } = [];
     
     private Quiz(QuizId id, string title, string description, DateTime createdAt, QuizSettings settings)
     {
