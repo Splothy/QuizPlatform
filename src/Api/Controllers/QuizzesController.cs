@@ -22,6 +22,25 @@ public sealed class QuizzesController(
         return Ok(quizzes.Select(QuizListItemDto.FromDomainModel).ToArray());
     }
 
+    [HttpPut]
+    [ProducesResponseType<QuizDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Update(
+        [FromBody] UpdateQuizDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new UpdateQuizCommand(
+            request.Id, request.Title, request.Description, request.CategoryIds, request.Settings?.ToDomainModel()),
+            cancellationToken);
+
+        return result.Match<IActionResult>(
+            Right: quiz => Ok(QuizDto.FromDomainModel(quiz)),
+            Left: error => error.ToObjectResult(logger));
+    }
+
     [HttpPost]
     [ProducesResponseType<QuizDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

@@ -27,6 +27,23 @@ public class Quiz
     public void AddCategory(CategoryId categoryId)
         => QuizCategories.Add(QuizCategory.New(Id, categoryId));
 
+    public void SyncCategories(IEnumerable<CategoryId> categoryIds)
+    {
+        var requestedIds = categoryIds.ToHashSet();
+        foreach (var link in QuizCategories.ToArray())
+        {
+            if (!requestedIds.Remove(link.CategoryId))
+            {
+                QuizCategories.Remove(link);
+            }
+        }
+
+        foreach (var id in requestedIds)
+        {
+            AddCategory(id);
+        }
+    }
+
     public void UpdateDetails(string title, string description, QuizSettings settings)
     {
         Title = title;

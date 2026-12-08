@@ -33,14 +33,38 @@ public sealed class QuizRepository(ApplicationDbContext context) : IQuizReposito
             await context.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-        {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "ix_quizzes_title"
-        })
+        catch (DbUpdateException exception) when (IsTitleConflict(exception))
         {
             context.Quizzes.Remove(quiz);
             return false;
         }
     }
+
+    public async Task<Option<Quiz>> GetForUpdateAsync(QuizId id, CancellationToken cancellationToken)
+    {
+        var quiz = await context.Quizzes.Include(item => item.QuizCategories)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        return quiz ?? Option<Quiz>.None;
+    }
+
+    public async Task<bool> TrySaveUpdateAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (IsTitleConflict(exception))
+        {
+            return false;
+        }
+    }
+
+    private static bool IsTitleConflict(DbUpdateException exception)
+        => exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ix_quizzes_title"
+        };
 }

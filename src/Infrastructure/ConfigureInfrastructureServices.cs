@@ -35,6 +35,7 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<QuizRepository>();
         services.AddScoped<IQuizRepository>(provider => provider.GetRequiredService<QuizRepository>());
         services.AddScoped<IQuizQueries>(provider => provider.GetRequiredService<QuizRepository>());
+        services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<INotificationService, QuizNotificationService>();
 
         return services;
