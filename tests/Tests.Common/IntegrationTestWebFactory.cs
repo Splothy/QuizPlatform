@@ -1,6 +1,10 @@
+using Application.Common.Interfaces.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -23,6 +27,13 @@ public sealed class IntegrationTestWebFactory : WebApplicationFactory<Program>, 
             {
                 ["ConnectionStrings:DefaultConnection"] = postgres.GetConnectionString()
             }));
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<INotificationService>();
+            services.AddSingleton<TestNotificationService>();
+            services.AddSingleton<INotificationService>(provider =>
+                provider.GetRequiredService<TestNotificationService>());
+        });
     }
 
     async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();

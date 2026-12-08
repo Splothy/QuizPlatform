@@ -11,6 +11,8 @@ public abstract class BaseIntegrationTest(IntegrationTestWebFactory factory)
     private AsyncServiceScope? scope;
     private HttpClient? client;
 
+    protected IntegrationTestWebFactory Factory { get; } = factory;
+
     protected HttpClient Client => client
         ?? throw new InvalidOperationException("The integration test has not been initialized.");
 
@@ -19,12 +21,12 @@ public abstract class BaseIntegrationTest(IntegrationTestWebFactory factory)
 
     public virtual Task InitializeAsync()
     {
-        client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        client = Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
         });
-        scope = factory.Services.CreateAsyncScope();
+        scope = Factory.Services.CreateAsyncScope();
         return Task.CompletedTask;
     }
 

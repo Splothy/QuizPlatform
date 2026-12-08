@@ -1,5 +1,7 @@
 ﻿namespace Domain.Quizzes;
 
+using Domain.Categories;
+
 public class Quiz
 {
     public QuizId Id { get; private set; }
@@ -22,6 +24,9 @@ public class Quiz
     public static Quiz New(QuizId id, string title, string description, QuizSettings settings)
         => new(id, title, description, DateTime.UtcNow) { Settings = settings };
     
+    public void AddCategory(CategoryId categoryId)
+        => QuizCategories.Add(QuizCategory.New(Id, categoryId));
+
     public void UpdateDetails(string title, string description, QuizSettings settings)
     {
         Title = title;

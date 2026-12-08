@@ -25,6 +25,14 @@ public sealed class CategoryRepository(ApplicationDbContext context) : ICategory
         return category ?? Option<Category>.None;
     }
 
+    public async Task<IReadOnlyList<CategoryId>> GetExistingIdsAsync(
+        CategoryId[] ids,
+        CancellationToken cancellationToken)
+        => await context.Categories
+            .Where(category => ids.Contains(category.Id))
+            .Select(category => category.Id)
+            .ToListAsync(cancellationToken);
+
     public async Task<bool> TryAddAsync(Category category, CancellationToken cancellationToken)
     {
         var entry = context.Categories.Add(category);

@@ -6,4 +6,6 @@ namespace Application.Common.Interfaces.Queries;
 public interface ICategoryQueries
 {
     Task<Option<Category>> GetByIdAsync(CategoryId id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CategoryId>> GetExistingIdsAsync(CategoryId[] ids, CancellationToken cancellationToken);
 }
