@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tests.Common;
 using Tests.Data.Categories;
+using Tests.Data.Quizzes;
 using Xunit;
 
 namespace Api.Tests.Integration;
@@ -29,6 +30,45 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         Notifications.Reset();
         DbContext.Categories.AddRange(history, geography);
         await DbContext.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task ReturnsAnEmptyListWhenThereAreNoQuizzes()
+    {
+        using var response = await Client.GetAsync("/quizzes");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<QuizListItemDto[]>()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ListsQuizzesWithTheirAssignedCategories()
+    {
+        var settings = QuizSettings.New(45, true, false);
+        var mixed = QuizzesTestData.Create(
+            "Mixed Quiz", "Questions about history and geography", settings, history.Id, geography.Id);
+        var geographyOnly = QuizzesTestData.Create(
+            "Geography Quiz", "Questions about geography", QuizSettings.Empty(), geography.Id);
+        DbContext.Quizzes.AddRange(mixed, geographyOnly);
+        await DbContext.SaveChangesAsync();
+
+        using var response = await Client.GetAsync("/quizzes");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var quizzes = await response.Content.ReadFromJsonAsync<QuizListItemDto[]>();
+        quizzes.Should().NotBeNull();
+        quizzes!.Select(quiz => quiz.Id).Should().Equal(geographyOnly.Id.Value, mixed.Id.Value);
+
+        var listedMixed = quizzes.Single(quiz => quiz.Id == mixed.Id.Value);
+        listedMixed.Title.Should().Be(mixed.Title);
+        listedMixed.Description.Should().Be(mixed.Description);
+        listedMixed.Settings.Should().Be(new QuizSettingsDto(45, true, false));
+        listedMixed.Categories.Select(category => (category.Id, category.Name))
+            .Should().BeEquivalentTo(new[] { (history.Id.Value, history.Name), (geography.Id.Value, geography.Name) });
+
+        var listedGeography = quizzes.Single(quiz => quiz.Id == geographyOnly.Id.Value);
+        listedGeography.Categories.Should().ContainSingle()
+            .Which.Id.Should().Be(geography.Id.Value);
     }
 
     [Fact]

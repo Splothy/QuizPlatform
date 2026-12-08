@@ -32,7 +32,9 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<CategoryRepository>();
         services.AddScoped<ICategoryRepository>(provider => provider.GetRequiredService<CategoryRepository>());
         services.AddScoped<ICategoryQueries>(provider => provider.GetRequiredService<CategoryRepository>());
-        services.AddScoped<IQuizRepository, QuizRepository>();
+        services.AddScoped<QuizRepository>();
+        services.AddScoped<IQuizRepository>(provider => provider.GetRequiredService<QuizRepository>());
+        services.AddScoped<IQuizQueries>(provider => provider.GetRequiredService<QuizRepository>());
         services.AddScoped<INotificationService, QuizNotificationService>();
 
         return services;

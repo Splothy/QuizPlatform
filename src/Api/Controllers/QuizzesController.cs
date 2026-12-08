@@ -1,5 +1,6 @@
 using Api.Dtos.Quizzes;
 using Api.Modules.Errors;
+using Application.Common.Interfaces.Queries;
 using Application.Quizzes.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -8,8 +9,19 @@ namespace Api.Controllers;
 
 [ApiController]
 [Route("quizzes")]
-public sealed class QuizzesController(ISender sender, ILogger<QuizzesController> logger) : ControllerBase
+public sealed class QuizzesController(
+    ISender sender,
+    IQuizQueries queries,
+    ILogger<QuizzesController> logger) : ControllerBase
 {
+    [HttpGet]
+    [ProducesResponseType<QuizListItemDto[]>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var quizzes = await queries.GetAllAsync(cancellationToken);
+        return Ok(quizzes.Select(QuizListItemDto.FromDomainModel).ToArray());
+    }
+
     [HttpPost]
     [ProducesResponseType<QuizDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
