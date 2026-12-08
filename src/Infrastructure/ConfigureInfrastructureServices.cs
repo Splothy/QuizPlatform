@@ -1,4 +1,6 @@
+using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence;
+using Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +25,8 @@ public static class ConfigureInfrastructureServices
             options.UseNpgsql(connectionString)
                 .UseSnakeCaseNamingConvention();
         });
+
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
 
         return services;
     }
