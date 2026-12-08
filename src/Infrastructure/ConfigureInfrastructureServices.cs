@@ -11,16 +11,18 @@ public static class ConfigureInfrastructureServices
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-        if (string.IsNullOrWhiteSpace(connectionString))
+        services.AddDbContext<ApplicationDbContext>(options =>
         {
-            throw new InvalidOperationException(
-                "Configure the PostgreSQL connection string 'ConnectionStrings:DefaultConnection'.");
-        }
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException(
+                    "Configure the PostgreSQL connection string 'ConnectionStrings:DefaultConnection'.");
+            }
 
-        services.AddDbContext<ApplicationDbContext>(options => options
-            .UseNpgsql(connectionString)
-            .UseSnakeCaseNamingConvention());
+            options.UseNpgsql(connectionString)
+                .UseSnakeCaseNamingConvention();
+        });
 
         return services;
     }
