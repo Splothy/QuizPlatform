@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Domain.Categories;
 using LanguageExt;
@@ -6,8 +7,16 @@ using Npgsql;
 
 namespace Infrastructure.Persistence.Repositories;
 
-public sealed class CategoryRepository(ApplicationDbContext context) : ICategoryRepository
+public sealed class CategoryRepository(ApplicationDbContext context) : ICategoryRepository, ICategoryQueries
 {
+    public async Task<Option<Category>> GetByIdAsync(CategoryId id, CancellationToken cancellationToken)
+    {
+        var category = await context.Categories.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        return category ?? Option<Category>.None;
+    }
+
     public async Task<Option<Category>> GetByNameAsync(string name, CancellationToken cancellationToken)
     {
         var category = await context.Categories.AsNoTracking()

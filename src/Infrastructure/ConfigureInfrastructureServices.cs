@@ -1,3 +1,4 @@
+using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
@@ -26,7 +27,9 @@ public static class ConfigureInfrastructureServices
                 .UseSnakeCaseNamingConvention();
         });
 
-        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<CategoryRepository>();
+        services.AddScoped<ICategoryRepository>(provider => provider.GetRequiredService<CategoryRepository>());
+        services.AddScoped<ICategoryQueries>(provider => provider.GetRequiredService<CategoryRepository>());
 
         return services;
     }

@@ -1,6 +1,9 @@
 using Api.Dtos.Categories;
 using Api.Modules.Errors;
 using Application.Categories.Commands;
+using Application.Categories.Exceptions;
+using Application.Common.Interfaces.Queries;
+using Domain.Categories;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,9 +11,32 @@ namespace Api.Controllers;
 
 [ApiController]
 [Route("categories")]
-public sealed class CategoriesController(ISender sender, ILogger<CategoriesController> logger)
+public sealed class CategoriesController(
+    ISender sender,
+    ICategoryQueries queries,
+    ILogger<CategoriesController> logger)
     : ControllerBase
 {
+    [HttpGet("{id}")]
+    [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        if (id == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(id), "Category ID must not be empty.");
+            return ValidationProblem(ModelState);
+        }
+
+        var categoryId = new CategoryId(id);
+        var category = await queries.GetByIdAsync(categoryId, cancellationToken);
+
+        return category.Match<IActionResult>(
+            Some: value => Ok(CategoryDto.FromDomainModel(value)),
+            None: () => new CategoryNotFoundException(categoryId).ToObjectResult(logger));
+    }
+
     [HttpPost]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -23,7 +49,8 @@ public sealed class CategoriesController(ISender sender, ILogger<CategoriesContr
         var result = await sender.Send(new CreateCategoryCommand(request.Name), cancellationToken);
 
         return result.Match<IActionResult>(
-            Right: category => StatusCode(StatusCodes.Status201Created, CategoryDto.FromDomainModel(category)),
+            Right: category => CreatedAtAction(
+                nameof(GetById), new { id = category.Id.Value }, CategoryDto.FromDomainModel(category)),
             Left: error => error.ToObjectResult(logger));
     }
 }

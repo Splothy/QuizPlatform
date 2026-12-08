@@ -26,6 +26,43 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     }
 
     [Fact]
+    public async Task GetsExistingCategoryById()
+    {
+        using var response = await Client.GetAsync($"/categories/{existingCategory.Id.Value}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var category = await response.Content.ReadFromJsonAsync<CategoryDto>();
+        category.Should().NotBeNull();
+        category!.Id.Should().Be(existingCategory.Id.Value);
+        category.Name.Should().Be(existingCategory.Name);
+        category.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+        category.CreatedAt.Should().BeCloseTo(existingCategory.CreatedAt, TimeSpan.FromMicroseconds(1));
+    }
+
+    [Fact]
+    public async Task ReturnsNotFoundForUnknownCategoryId()
+    {
+        var id = Guid.NewGuid();
+        using var response = await Client.GetAsync($"/categories/{id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Status.Should().Be((int)HttpStatusCode.NotFound);
+        problem.Detail.Should().Contain(id.ToString());
+    }
+
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("not-a-guid")]
+    public async Task ReturnsValidationProblemForInvalidCategoryId(string id)
+    {
+        using var response = await Client.GetAsync($"/categories/{id}");
+
+        await AssertValidationProblemAsync(response, "id");
+    }
+
+    [Fact]
     public async Task CreatesCategoryAndPersistsIt()
     {
         const string name = "Science";
@@ -37,6 +74,7 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
         created!.Id.Should().NotBeEmpty();
         created.Name.Should().Be(name);
         created.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+        (response.Headers.Location?.AbsolutePath).Should().Be($"/categories/{created.Id}");
 
         var id = new CategoryId(created.Id);
         var stored = await DbContext.Categories.AsNoTracking().SingleAsync(category => category.Id == id);
@@ -82,7 +120,7 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
         using var response = await Client.PostAsync("/categories", content);
 
-        await AssertNameValidationProblemAsync(response);
+        await AssertValidationProblemAsync(response, nameof(CreateCategoryDto.Name));
         (await DbContext.Categories.CountAsync()).Should().Be(1);
     }
 
@@ -92,18 +130,18 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
         var request = new CreateCategoryDto(new string('a', 256));
         using var response = await Client.PostAsJsonAsync("/categories", request);
 
-        await AssertNameValidationProblemAsync(response);
+        await AssertValidationProblemAsync(response, nameof(CreateCategoryDto.Name));
         (await DbContext.Categories.CountAsync()).Should().Be(1);
     }
 
-    private static async Task AssertNameValidationProblemAsync(HttpResponseMessage response)
+    private static async Task AssertValidationProblemAsync(HttpResponseMessage response, string propertyName)
     {
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         problem.Should().NotBeNull();
         problem!.Status.Should().Be((int)HttpStatusCode.BadRequest);
-        problem.Errors.Should().ContainKey(nameof(CreateCategoryDto.Name));
+        problem.Errors.Should().ContainKey(propertyName);
     }
 
     public override async Task DisposeAsync()
