@@ -1,4 +1,5 @@
 using Infrastructure;
+using Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,8 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+await app.Services.InitialiseDatabaseAsync(app.Lifetime.ApplicationStopping);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
