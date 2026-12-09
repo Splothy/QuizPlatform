@@ -61,6 +61,16 @@ public sealed class QuizRepository(ApplicationDbContext context) : IQuizReposito
         }
     }
 
+    public Task<bool> IsThereAQuizAnIdAsync(QuizId id, CancellationToken cancellationToken)
+        => context.Quizzes.AnyAsync(quiz => quiz.Id == id, cancellationToken);
+
+    public async Task<bool> SaveQuizImageAsync(QuizImage quizImage, CancellationToken cancellationToken)
+    {
+        context.QuizImages.Add(quizImage);
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     private static bool IsTitleConflict(DbUpdateException exception)
         => exception.InnerException is PostgresException
         {

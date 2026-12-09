@@ -12,4 +12,8 @@ public interface IQuizRepository
     Task<bool> TryAddAsync(Quiz quiz, CancellationToken cancellationToken);
 
     Task<bool> TrySaveUpdateAsync(CancellationToken cancellationToken);
+
+    Task<bool> IsThereAQuizAnIdAsync(QuizId id, CancellationToken cancellationToken);
+
+    Task<bool> SaveQuizImageAsync(QuizImage quizImage, CancellationToken cancellationToken);
 }
