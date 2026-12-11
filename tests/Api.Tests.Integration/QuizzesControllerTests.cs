@@ -80,6 +80,66 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
     }
 
     [Fact]
+    public async Task GetsQuizByIdWithSettingsAndAssignedCategories()
+    {
+        // Arrange
+        var settings = QuizSettings.New(45, true, false);
+        var quiz = QuizzesTestData.Create(
+            "Mixed Quiz", "Questions about history and geography", settings, history.Id, geography.Id);
+        var otherQuiz = QuizzesTestData.Create(
+            "Another Quiz", "Other questions", QuizSettings.Empty(), history.Id);
+        DbContext.Quizzes.AddRange(quiz, otherQuiz);
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        using var response = await Client.GetAsync($"/quizzes/{quiz.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await response.Content.ReadFromJsonAsync<QuizListItemDto>();
+        details.Should().NotBeNull();
+        details!.Id.Should().Be(quiz.Id.Value);
+        details.Title.Should().Be(quiz.Title);
+        details.Description.Should().Be(quiz.Description);
+        details.CreatedAt.Should().BeCloseTo(quiz.CreatedAt, TimeSpan.FromMicroseconds(1));
+        details.UpdatedAt.Should().BeNull();
+        details.Settings.Should().Be(new QuizSettingsDto(45, true, false));
+        details.Categories.Select(category => (category.Id, category.Name))
+            .Should().BeEquivalentTo(new[] { (history.Id.Value, history.Name), (geography.Id.Value, geography.Name) });
+    }
+
+    [Fact]
+    public async Task GetByIdReturnsNotFoundForUnknownQuiz()
+    {
+        // Arrange
+        var id = Guid.NewGuid();
+
+        // Act
+        using var response = await Client.GetAsync($"/quizzes/{id}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Detail.Should().Contain(id.ToString());
+    }
+
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("not-a-guid")]
+    public async Task GetByIdReturnsBadRequestForInvalidQuizId(string id)
+    {
+        // Arrange
+        var path = $"/quizzes/{id}";
+
+        // Act
+        using var response = await Client.GetAsync(path);
+
+        // Assert
+        await AssertValidationProblemAsync(response, "id");
+    }
+
+    [Fact]
     public async Task CreatesQuizWithCategoryLinksAndJsonSettingsBeforeNotifying()
     {
         // Arrange
@@ -102,6 +162,15 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         created.Description.Should().Be(request.Description);
         created.Settings.Should().Be(settings);
         created.CategoryIds.Should().BeEquivalentTo(new[] { history.Id.Value, geography.Id.Value });
+
+        var location = response.Headers.Location;
+        location.Should().NotBeNull();
+        location!.AbsolutePath.Should().Be($"/quizzes/{created.Id}");
+        using var detailsResponse = await Client.GetAsync(location);
+        detailsResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await detailsResponse.Content.ReadFromJsonAsync<QuizListItemDto>();
+        details.Should().NotBeNull();
+        details!.Id.Should().Be(created.Id);
 
         var id = new QuizId(created.Id);
         var quiz = await DbContext.Quizzes.AsNoTracking().Include(item => item.QuizCategories)

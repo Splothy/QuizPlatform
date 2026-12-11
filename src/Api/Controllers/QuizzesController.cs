@@ -2,6 +2,8 @@ using Api.Dtos.Quizzes;
 using Api.Modules.Errors;
 using Application.Common.Interfaces.Queries;
 using Application.Quizzes.Commands;
+using Application.Quizzes.Exceptions;
+using Domain.Quizzes;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,6 +22,26 @@ public sealed class QuizzesController(
     {
         var quizzes = await queries.GetAllAsync(cancellationToken);
         return Ok(quizzes.Select(QuizListItemDto.FromDomainModel).ToArray());
+    }
+
+    [HttpGet("{id}")]
+    [ProducesResponseType<QuizListItemDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        if (id == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(id), "Quiz ID must not be empty.");
+            return ValidationProblem(ModelState);
+        }
+
+        var quizId = new QuizId(id);
+        var quiz = await queries.GetByIdAsync(quizId, cancellationToken);
+
+        return quiz.Match<IActionResult>(
+            Some: value => Ok(QuizListItemDto.FromDomainModel(value)),
+            None: () => new QuizNotFoundException(quizId).ToObjectResult(logger));
     }
 
     [HttpPut]
@@ -56,7 +78,8 @@ public sealed class QuizzesController(
         var result = await sender.Send(command, cancellationToken);
 
         return result.Match<IActionResult>(
-            Right: quiz => StatusCode(StatusCodes.Status201Created, QuizDto.FromDomainModel(quiz)),
+            Right: quiz => CreatedAtAction(
+                nameof(GetById), new { id = quiz.Id.Value }, QuizDto.FromDomainModel(quiz)),
             Left: error => error.ToObjectResult(logger));
     }
 
