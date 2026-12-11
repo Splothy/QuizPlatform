@@ -83,14 +83,14 @@ public sealed class QuizzesController(
             Left: error => error.ToObjectResult(logger));
     }
 
-    [HttpPost("{id}/images")]
+    [HttpPost("{quizId}/images")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<QuizImageDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> UploadImage(
-        [FromRoute] Guid id,
+        [FromRoute] Guid quizId,
         [FromForm] UploadQuizImageForm request,
         CancellationToken cancellationToken)
     {
@@ -102,7 +102,7 @@ public sealed class QuizzesController(
         }
 
         await using var content = file.OpenReadStream();
-        var command = new UploadQuizImageCommand(id, file.FileName, file.Length, content);
+        var command = new UploadQuizImageCommand(quizId, file.FileName, file.Length, content);
         var result = await sender.Send(command, cancellationToken);
 
         return result.Match<IActionResult>(

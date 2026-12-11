@@ -11,6 +11,7 @@ public static class QuizErrorFactory
         {
             QuizAlreadyExistsException => (StatusCodes.Status409Conflict, "Quiz already exists"),
             QuizNotFoundException => (StatusCodes.Status404NotFound, "Quiz not found"),
+            QuizImageNotFoundException => (StatusCodes.Status404NotFound, "Quiz image not found"),
             QuizCategoriesNotFoundException => (StatusCodes.Status404NotFound, "Categories not found"),
             _ => (StatusCodes.Status500InternalServerError, "Quiz operation failed")
         };

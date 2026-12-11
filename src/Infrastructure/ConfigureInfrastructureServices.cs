@@ -2,6 +2,7 @@ using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Services;
 using Infrastructure.Persistence;
+using Infrastructure.Persistence.Queries;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Services;
 using Infrastructure.Settings;
@@ -36,6 +37,7 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<QuizRepository>();
         services.AddScoped<IQuizRepository>(provider => provider.GetRequiredService<QuizRepository>());
         services.AddScoped<IQuizQueries>(provider => provider.GetRequiredService<QuizRepository>());
+        services.AddScoped<IQuizImageQueries, QuizImageQueries>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<INotificationService, QuizNotificationService>();
         services.Configure<FileStorageSettings>(configuration.GetSection(FileStorageSettings.SectionName));

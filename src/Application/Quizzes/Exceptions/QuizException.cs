@@ -12,6 +12,9 @@ public sealed class QuizAlreadyExistsException(string title)
 public sealed class QuizNotFoundException(QuizId id)
     : QuizException($"Quiz '{id}' was not found.");
 
+public sealed class QuizImageNotFoundException(QuizId quizId, QuizImageId imageId)
+    : QuizException($"Image '{imageId}' was not found for quiz '{quizId}'.");
+
 public sealed class QuizCategoriesNotFoundException(IReadOnlyList<CategoryId> missingCategoryIds)
     : QuizException("One or more requested categories were not found.")
 {
