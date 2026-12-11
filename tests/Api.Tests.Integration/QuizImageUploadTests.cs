@@ -8,6 +8,7 @@ using Tests.Data.Quizzes;
 using System.Net;
 using System.Net.Http.Json;
 using Api.Dtos.Quizzes;
+using Microsoft.AspNetCore.Mvc;
 using Xunit;
 using FluentAssertions;
 
@@ -87,5 +88,52 @@ public sealed class QuizImageUploadTests(IntegrationTestWebFactory factory) : Ba
         var expectedPath = $"{quiz.Id.Value}/{created.Id}.png";
         Storage.SavedFiles.Should().ContainKey(expectedPath);
         Storage.SavedFiles[expectedPath].Should().Equal(bytes);
+    }
+
+    [Fact]
+    public async Task ReturnsBadRequestForEmptyImage()
+    {
+        using var form = CreateMultipartContent([], "cover.png");
+
+        using var response = await Client.PostAsync($"/quizzes/{quiz.Id.Value}/images", form);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Errors.Should().ContainKey("Length");
+        (await DbContext.QuizImages.AnyAsync()).Should().BeFalse();
+        Storage.SaveAttempts.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ReturnsNotFoundForUnknownQuiz()
+    {
+        var missingQuizId = Guid.NewGuid();
+        using var form = CreateMultipartContent([10, 20, 30, 40], "cover.png");
+
+        using var response = await Client.PostAsync($"/quizzes/{missingQuizId}/images", form);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Detail.Should().Contain(missingQuizId.ToString());
+        (await DbContext.QuizImages.AnyAsync()).Should().BeFalse();
+        Storage.SaveAttempts.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task RollsBackImageRecordWhenStorageFails()
+    {
+        Storage.FailOnSave = true;
+        using var form = CreateMultipartContent([10, 20, 30, 40], "cover.png");
+
+        using var response = await Client.PostAsync($"/quizzes/{quiz.Id.Value}/images", form);
+
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        Storage.SaveAttempts.Should().Be(1);
+        Storage.SavedFiles.Should().BeEmpty();
+        (await DbContext.QuizImages.AnyAsync(image => image.QuizId == quiz.Id)).Should().BeFalse();
+        (await DbContext.Quizzes.AnyAsync(item => item.Id == quiz.Id)).Should().BeTrue();
     }
 }
