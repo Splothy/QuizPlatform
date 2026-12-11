@@ -1,0 +1,65 @@
+# Quiz Platform
+
+Quiz Platform — REST API для керування вікторинами, категоріями та зображеннями. Вікторина може належати до кількох категорій і мати власні налаштування. Після створення вікторини сервіс сповіщень записує подію в лог.
+
+Проєкт використовує .NET 10, ASP.NET Core, MediatR, FluentValidation, LanguageExt, EF Core та PostgreSQL. Міграції застосовуються під час запуску API.
+
+## Відповідність сутностей завданню
+
+| Роль у завданні | Сутність | Призначення |
+| --- | --- | --- |
+| Main | `Quiz` | Вікторина з унікальною назвою, описом, датами створення й оновлення та налаштуваннями |
+| Group | `Category` | Категорія вікторин з унікальною назвою |
+| Link | `QuizCategory` | Зв’язок між вікториною та категорією зі складеним ключем `(QuizId, CategoryId)` |
+| Attachment | `QuizImage` | Запис про зображення з оригінальним іменем файла та ID вікторини |
+| Attributes | `QuizSettings` | Налаштування часу, перемішування запитань і показу правильних відповідей в одній колонці `jsonb` |
+
+## Локальний запуск
+
+Потрібні **.NET 10 SDK** і **Docker із Linux-контейнерами**. Виконуй команди PowerShell із кореня репозиторію.
+
+1. Запусти PostgreSQL. У команді нижче використовуються прикладні облікові дані для локальної розробки.
+
+   ```powershell
+   docker run --detach --rm --name quizplatform-postgres --publish 127.0.0.1:55432:5432 --env POSTGRES_DB=quizplatform --env POSTGRES_USER=postgres --env POSTGRES_PASSWORD=quizplatform_dev postgres:18.3
+   docker exec quizplatform-postgres pg_isready -h 127.0.0.1 -U postgres -d quizplatform
+   ```
+
+   Якщо PostgreSQL ще запускається, повтори другу команду, доки вона не покаже `accepting connections`.
+
+2. Задай рядок підключення та запусти API.
+
+   ```powershell
+   $env:ConnectionStrings__DefaultConnection = "Host=127.0.0.1;Port=55432;Database=quizplatform;Username=postgres;Password=quizplatform_dev"
+   dotnet run --project src/Api --launch-profile http
+   ```
+
+   Для наявного PostgreSQL підстав його параметри в той самий рядок підключення. Файли зображень за замовчуванням зберігаються в каталозі `quiz-images` поруч із виконуваними файлами API. Інший каталог можна задати змінною `FileStorage__RootPath`.
+
+3. Відкрий [Swagger UI](http://localhost:5017/swagger/index.html) або [документ OpenAPI](http://localhost:5017/openapi/v1.json). Профіль `http` запускає API в середовищі Development, де доступна документація.
+
+Щоб завершити роботу, зупини API через **Ctrl+C** і виконай `docker stop quizplatform-postgres`. Контейнер із цієї інструкції тимчасовий, тому після зупинки він видаляється разом зі своєю БД.
+
+## Маршрути API
+
+| Метод і маршрут | Дія |
+| --- | --- |
+| `POST /categories` | Створити категорію |
+| `GET /categories/{id}` | Отримати категорію за ID |
+| `GET /quizzes` | Отримати вікторини з призначеними категоріями |
+| `POST /quizzes` | Створити вікторину з категоріями й налаштуваннями |
+| `PUT /quizzes` | Оновити вікторину за ID у тілі запиту та синхронізувати її категорії |
+| `DELETE /quizzes/{id}` | Видалити вікторину та пов’язані записи зображень і зв’язків із категоріями |
+| `POST /quizzes/{id}/images` | Завантажити файл у полі `file` форми `multipart/form-data` |
+
+Щоб спробувати API у Swagger, створи категорію й використай її ID у масиві `categoryIds` під час створення вікторини. ID створеної вікторини знадобиться для завантаження зображення.
+
+## Інтеграційні тести
+
+Запусти Docker, а потім виконай із кореня репозиторію:
+
+```powershell
+dotnet test QuizPlatform.sln
+```
+
+Testcontainers запускає окремі екземпляри PostgreSQL для тестів. Контейнер із розділу локального запуску для цього не потрібен. Тести покривають усі сім маршрутів, валідацію, конфлікти, каскадне видалення та відкат транзакцій.
