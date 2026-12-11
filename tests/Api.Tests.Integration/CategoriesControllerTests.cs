@@ -3,11 +3,13 @@ using System.Net.Http.Json;
 using System.Text;
 using Api.Dtos.Categories;
 using Domain.Categories;
+using Domain.Quizzes;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Tests.Common;
 using Tests.Data.Categories;
+using Tests.Data.Quizzes;
 using Xunit;
 
 namespace Api.Tests.Integration;
@@ -169,6 +171,186 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
         (await DbContext.Categories.CountAsync()).Should().Be(1);
     }
 
+    [Fact]
+    public async Task ListsCategoriesOrderedByName()
+    {
+        // Arrange
+        var geography = CategoriesTestData.Create("Geography");
+        DbContext.Categories.Add(geography);
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        using var response = await Client.GetAsync("/categories");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var categories = await response.Content.ReadFromJsonAsync<CategoryDto[]>();
+        categories.Should().NotBeNull();
+        categories!.Select(category => (category.Id, category.Name))
+            .Should().Equal((geography.Id.Value, geography.Name), (existingCategory.Id.Value, existingCategory.Name));
+    }
+
+    [Fact]
+    public async Task ListsNoCategoriesWhenTheDatabaseIsEmpty()
+    {
+        // Arrange
+        await DbContext.Categories.ExecuteDeleteAsync();
+
+        // Act
+        using var response = await Client.GetAsync("/categories");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<CategoryDto[]>()).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Science")]
+    [InlineData("History")]
+    public async Task UpdatesCategoryOrKeepsItsOwnName(string name)
+    {
+        // Arrange
+        var request = new UpdateCategoryDto(name);
+
+        // Act
+        using var response = await Client.PutAsJsonAsync($"/categories/{existingCategory.Id.Value}", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updated = await response.Content.ReadFromJsonAsync<CategoryDto>();
+        updated.Should().NotBeNull();
+        updated!.Id.Should().Be(existingCategory.Id.Value);
+        updated.Name.Should().Be(name);
+        var stored = await DbContext.Categories.AsNoTracking().SingleAsync(item => item.Id == existingCategory.Id);
+        stored.Name.Should().Be(name);
+        stored.CreatedAt.Should().BeCloseTo(existingCategory.CreatedAt, TimeSpan.FromMicroseconds(1));
+    }
+
+    [Fact]
+    public async Task UpdateReturnsConflictWhenAnotherCategoryHasTheName()
+    {
+        // Arrange
+        var other = CategoriesTestData.Create("Science");
+        DbContext.Categories.Add(other);
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        using var response = await Client.PutAsJsonAsync(
+            $"/categories/{existingCategory.Id.Value}", new UpdateCategoryDto(other.Name));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var stored = await DbContext.Categories.AsNoTracking().SingleAsync(item => item.Id == existingCategory.Id);
+        stored.Name.Should().Be(existingCategory.Name);
+    }
+
+    [Fact]
+    public async Task UpdateReturnsNotFoundForUnknownCategory()
+    {
+        // Arrange
+        var id = Guid.NewGuid();
+
+        // Act
+        using var response = await Client.PutAsJsonAsync($"/categories/{id}", new UpdateCategoryDto("Science"));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await DbContext.Categories.CountAsync()).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(256)]
+    public async Task UpdateReturnsBadRequestForInvalidName(int length)
+    {
+        // Arrange
+        var request = new UpdateCategoryDto(new string('a', length));
+
+        // Act
+        using var response = await Client.PutAsJsonAsync($"/categories/{existingCategory.Id.Value}", request);
+
+        // Assert
+        await AssertValidationProblemAsync(response, nameof(UpdateCategoryDto.Name));
+    }
+
+    [Fact]
+    public async Task UpdateReturnsBadRequestForEmptyCategoryId()
+    {
+        // Arrange
+        var request = new UpdateCategoryDto("Science");
+
+        // Act
+        using var response = await Client.PutAsJsonAsync($"/categories/{Guid.Empty}", request);
+
+        // Assert
+        await AssertValidationProblemAsync(response, "Id");
+    }
+
+    [Fact]
+    public async Task DeletesAnUnusedCategory()
+    {
+        // Arrange
+        var path = $"/categories/{existingCategory.Id.Value}";
+
+        // Act
+        using var response = await Client.DeleteAsync(path);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await DbContext.Categories.AnyAsync(item => item.Id == existingCategory.Id)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DeleteReturnsConflictWhenCategoryIsAssignedToAQuiz()
+    {
+        // Arrange
+        var quiz = QuizzesTestData.Create(
+            "History Quiz", "Questions about history", QuizSettings.Empty(), existingCategory.Id);
+        DbContext.Quizzes.Add(quiz);
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        using var response = await Client.DeleteAsync($"/categories/{existingCategory.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Title.Should().Be("Category is in use");
+        (await DbContext.Categories.AnyAsync(item => item.Id == existingCategory.Id)).Should().BeTrue();
+        (await DbContext.QuizCategories.AnyAsync(link =>
+            link.QuizId == quiz.Id && link.CategoryId == existingCategory.Id)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task DeleteReturnsNotFoundForUnknownCategory()
+    {
+        // Arrange
+        var id = Guid.NewGuid();
+
+        // Act
+        using var response = await Client.DeleteAsync($"/categories/{id}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000", "Id")]
+    [InlineData("not-a-guid", "id")]
+    public async Task DeleteReturnsBadRequestForInvalidCategoryId(string id, string propertyName)
+    {
+        // Arrange
+        var path = $"/categories/{id}";
+
+        // Act
+        using var response = await Client.DeleteAsync(path);
+
+        // Assert
+        await AssertValidationProblemAsync(response, propertyName);
+        (await DbContext.Categories.AnyAsync(item => item.Id == existingCategory.Id)).Should().BeTrue();
+    }
+
     private static async Task AssertValidationProblemAsync(HttpResponseMessage response, string propertyName)
     {
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -185,6 +367,7 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
         {
             if (databaseInitialized)
             {
+                await DbContext.Quizzes.ExecuteDeleteAsync();
                 await DbContext.Categories.ExecuteDeleteAsync();
             }
         }

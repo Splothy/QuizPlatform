@@ -17,6 +17,14 @@ public sealed class CategoriesController(
     ILogger<CategoriesController> logger)
     : ControllerBase
 {
+    [HttpGet]
+    [ProducesResponseType<CategoryDto[]>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var categories = await queries.GetAllAsync(cancellationToken);
+        return Ok(categories.Select(CategoryDto.FromDomainModel).ToArray());
+    }
+
     [HttpGet("{id}")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -51,6 +59,39 @@ public sealed class CategoriesController(
         return result.Match<IActionResult>(
             Right: category => CreatedAtAction(
                 nameof(GetById), new { id = category.Id.Value }, CategoryDto.FromDomainModel(category)),
+            Left: error => error.ToObjectResult(logger));
+    }
+
+    [HttpPut("{id}")]
+    [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Update(
+        [FromRoute] Guid id,
+        [FromBody] UpdateCategoryDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new UpdateCategoryCommand(id, request.Name), cancellationToken);
+
+        return result.Match<IActionResult>(
+            Right: category => Ok(CategoryDto.FromDomainModel(category)),
+            Left: error => error.ToObjectResult(logger));
+    }
+
+    [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DeleteCategoryCommand(id), cancellationToken);
+
+        return result.Match<IActionResult>(
+            Right: _ => NoContent(),
             Left: error => error.ToObjectResult(logger));
     }
 }

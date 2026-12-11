@@ -10,6 +10,7 @@ public static class CategoryErrorFactory
         var (status, title) = error switch
         {
             CategoryAlreadyExistsException => (StatusCodes.Status409Conflict, "Category already exists"),
+            CategoryInUseException => (StatusCodes.Status409Conflict, "Category is in use"),
             CategoryNotFoundException => (StatusCodes.Status404NotFound, "Category not found"),
             _ => (StatusCodes.Status500InternalServerError, "Category operation failed")
         };

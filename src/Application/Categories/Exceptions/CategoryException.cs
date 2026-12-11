@@ -11,5 +11,8 @@ public sealed class CategoryAlreadyExistsException(string name)
 public sealed class CategoryNotFoundException(CategoryId id)
     : CategoryException($"Category '{id}' was not found.");
 
+public sealed class CategoryInUseException(CategoryId id)
+    : CategoryException($"Category '{id}' is assigned to one or more quizzes.");
+
 public sealed class CategoryUnhandledException(Exception innerException)
     : CategoryException("An unexpected error occurred while processing the category.", innerException);
