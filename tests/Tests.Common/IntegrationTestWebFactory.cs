@@ -33,6 +33,11 @@ public sealed class IntegrationTestWebFactory : WebApplicationFactory<Program>, 
             services.AddSingleton<TestNotificationService>();
             services.AddSingleton<INotificationService>(provider =>
                 provider.GetRequiredService<TestNotificationService>());
+
+            services.RemoveAll<IFileStorage>();
+            services.AddSingleton<TestFileStorage>();
+            services.AddSingleton<IFileStorage>(provider =>
+                provider.GetRequiredService<TestFileStorage>());
         });
     }
 
