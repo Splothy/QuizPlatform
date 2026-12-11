@@ -71,6 +71,15 @@ public sealed class QuizRepository(ApplicationDbContext context) : IQuizReposito
         return true;
     }
 
+    public async Task<bool> DeleteAsync(QuizId id, CancellationToken cancellationToken)
+    {
+        var deletedRows = await context.Quizzes
+            .Where(quiz => quiz.Id == id)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return deletedRows > 0;
+    }
+
     private static bool IsTitleConflict(DbUpdateException exception)
         => exception.InnerException is PostgresException
         {

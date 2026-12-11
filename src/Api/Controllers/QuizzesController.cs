@@ -86,4 +86,18 @@ public sealed class QuizzesController(
             Right: image => StatusCode(StatusCodes.Status201Created, QuizImageDto.FromDomainModel(image)),
             Left: error => error.ToObjectResult(logger));
     }
+
+    [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DeleteQuizCommand(id), cancellationToken);
+
+        return result.Match<IActionResult>(
+            Right: _ => NoContent(),
+            Left: error => error.ToObjectResult(logger));
+    }
 }

@@ -28,8 +28,13 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task GetsExistingCategoryById()
     {
+        // Arrange
+        // InitializeAsync seeds existingCategory.
+
+        // Act
         using var response = await Client.GetAsync($"/categories/{existingCategory.Id.Value}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var category = await response.Content.ReadFromJsonAsync<CategoryDto>();
         category.Should().NotBeNull();
@@ -42,9 +47,13 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task ReturnsNotFoundForUnknownCategoryId()
     {
+        // Arrange
         var id = Guid.NewGuid();
+
+        // Act
         using var response = await Client.GetAsync($"/categories/{id}");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problem.Should().NotBeNull();
@@ -57,17 +66,26 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     [InlineData("not-a-guid")]
     public async Task ReturnsValidationProblemForInvalidCategoryId(string id)
     {
+        // Arrange
+        // The invalid route value comes from InlineData.
+
+        // Act
         using var response = await Client.GetAsync($"/categories/{id}");
 
+        // Assert
         await AssertValidationProblemAsync(response, "id");
     }
 
     [Fact]
     public async Task CreatesCategoryAndPersistsIt()
     {
+        // Arrange
         const string name = "Science";
+
+        // Act
         using var response = await Client.PostAsJsonAsync("/categories", new CreateCategoryDto(name));
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var created = await response.Content.ReadFromJsonAsync<CategoryDto>();
         created.Should().NotBeNull();
@@ -85,9 +103,14 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task ReturnsConflictForExistingName()
     {
+        // Arrange
+        // InitializeAsync seeds the category whose name is reused below.
+
+        // Act
         using var response = await Client.PostAsJsonAsync(
             "/categories", new CreateCategoryDto(existingCategory.Name));
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problem!.Status.Should().Be((int)HttpStatusCode.Conflict);
@@ -98,8 +121,11 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task CreatesOnlyOneCategoryWhenRequestsUseTheSameNameConcurrently()
     {
+        // Arrange
         const string name = "Geography";
         var request = new CreateCategoryDto(name);
+
+        // Act
         var first = Client.PostAsJsonAsync("/categories", request);
         var second = Client.PostAsJsonAsync("/categories", request);
 
@@ -107,6 +133,7 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
         using var firstResponse = await first;
         using var secondResponse = await second;
 
+        // Assert
         new[] { firstResponse.StatusCode, secondResponse.StatusCode }
             .Should().BeEquivalentTo(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict });
         (await DbContext.Categories.CountAsync(category => category.Name == name)).Should().Be(1);
@@ -117,9 +144,13 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     [InlineData("""{"name":"   "}""")]
     public async Task ReturnsValidationProblemForMissingOrBlankName(string json)
     {
+        // Arrange
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+        // Act
         using var response = await Client.PostAsync("/categories", content);
 
+        // Assert
         await AssertValidationProblemAsync(response, nameof(CreateCategoryDto.Name));
         (await DbContext.Categories.CountAsync()).Should().Be(1);
     }
@@ -127,9 +158,13 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     [Fact]
     public async Task ReturnsValidationProblemWhenCommandNameExceedsMaximumLength()
     {
+        // Arrange
         var request = new CreateCategoryDto(new string('a', 256));
+
+        // Act
         using var response = await Client.PostAsJsonAsync("/categories", request);
 
+        // Assert
         await AssertValidationProblemAsync(response, nameof(CreateCategoryDto.Name));
         (await DbContext.Categories.CountAsync()).Should().Be(1);
     }

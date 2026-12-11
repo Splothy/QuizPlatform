@@ -1,12 +1,12 @@
 using Application.Common.Interfaces.Services;
-using Microsoft.Extensions.Configuration;
+using Infrastructure.Settings;
+using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Services;
 
-public sealed class LocalFileStorage(IConfiguration configuration) : IFileStorage
+public sealed class LocalFileStorage(IOptions<FileStorageSettings> settings) : IFileStorage
 {
-    private readonly string root = Path.GetFullPath(configuration["FileStorage:RootPath"]
-        ?? Path.Combine(AppContext.BaseDirectory, "quiz-images"));
+    private readonly string root = Path.GetFullPath(settings.Value.RootPath);
 
     public async Task SaveAsync(string relativePath, Stream content, CancellationToken cancellationToken)
     {

@@ -93,10 +93,13 @@ public sealed class QuizImageUploadTests(IntegrationTestWebFactory factory) : Ba
     [Fact]
     public async Task ReturnsBadRequestForEmptyImage()
     {
+        // Arrange
         using var form = CreateMultipartContent([], "cover.png");
 
+        // Act
         using var response = await Client.PostAsync($"/quizzes/{quiz.Id.Value}/images", form);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
@@ -109,11 +112,14 @@ public sealed class QuizImageUploadTests(IntegrationTestWebFactory factory) : Ba
     [Fact]
     public async Task ReturnsNotFoundForUnknownQuiz()
     {
+        // Arrange
         var missingQuizId = Guid.NewGuid();
         using var form = CreateMultipartContent([10, 20, 30, 40], "cover.png");
 
+        // Act
         using var response = await Client.PostAsync($"/quizzes/{missingQuizId}/images", form);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problem.Should().NotBeNull();
@@ -125,11 +131,14 @@ public sealed class QuizImageUploadTests(IntegrationTestWebFactory factory) : Ba
     [Fact]
     public async Task RollsBackImageRecordWhenStorageFails()
     {
+        // Arrange
         Storage.FailOnSave = true;
         using var form = CreateMultipartContent([10, 20, 30, 40], "cover.png");
 
+        // Act
         using var response = await Client.PostAsync($"/quizzes/{quiz.Id.Value}/images", form);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         Storage.SaveAttempts.Should().Be(1);
         Storage.SavedFiles.Should().BeEmpty();

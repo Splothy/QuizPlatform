@@ -37,9 +37,13 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task UpdatesFieldsJsonSettingsAndCategoryLinks()
     {
+        // Arrange
         var request = ValidRequest();
+
+        // Act
         using var response = await Client.PutAsJsonAsync("/quizzes", request);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var updated = await response.Content.ReadFromJsonAsync<QuizDto>();
         updated.Should().NotBeNull();
@@ -64,9 +68,13 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task AllowsOwnTitleAndReplacesOmittedSettingsWithEmptySettings()
     {
+        // Arrange
         var request = ValidRequest() with { Title = original.Title, Settings = null };
+
+        // Act
         using var response = await Client.PutAsJsonAsync("/quizzes", request);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var stored = await LoadOriginalAsync();
         stored.Title.Should().Be(original.Title);
@@ -76,9 +84,13 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task ReturnsNotFoundForUnknownQuiz()
     {
+        // Arrange
         var request = ValidRequest() with { Id = Guid.NewGuid() };
+
+        // Act
         using var response = await Client.PutAsJsonAsync("/quizzes", request);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         await AssertOriginalIsUnchangedAsync();
     }
@@ -86,10 +98,14 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task ReturnsAllMissingCategoryIdsAndLeavesQuizUnchanged()
     {
+        // Arrange
         Guid[] missingIds = [Guid.NewGuid(), Guid.NewGuid()];
         var request = ValidRequest() with { CategoryIds = [geography.Id.Value, ..missingIds] };
+
+        // Act
         using var response = await Client.PutAsJsonAsync("/quizzes", request);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problem.Should().NotBeNull();
@@ -101,9 +117,13 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task ReturnsConflictWhenTitleBelongsToAnotherQuiz()
     {
+        // Arrange
         var request = ValidRequest() with { Title = other.Title };
+
+        // Act
         using var response = await Client.PutAsJsonAsync("/quizzes", request);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         await AssertOriginalIsUnchangedAsync();
     }
@@ -111,9 +131,13 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task ReturnsValidationProblemForInvalidUpdate()
     {
+        // Arrange
         var request = ValidRequest() with { Id = Guid.Empty, Title = "x", CategoryIds = [Guid.Empty] };
+
+        // Act
         using var response = await Client.PutAsJsonAsync("/quizzes", request);
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
@@ -125,6 +149,7 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task RollsBackFieldsSettingsAndCategoryLinksWhenCommitFails()
     {
+        // Arrange
         await DbContext.Database.ExecuteSqlRawAsync("""
             CREATE SEQUENCE quiz_update_commit_probe;
             CREATE FUNCTION reject_quiz_update_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -142,8 +167,11 @@ public sealed class QuizUpdateTests(IntegrationTestWebFactory factory) : BaseInt
         try
         {
             var request = ValidRequest() with { Title = "Force rollback" };
+
+            // Act
             using var response = await Client.PutAsJsonAsync("/quizzes", request);
 
+            // Assert
             response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
             // PostgreSQL sequences retain increments even when a transaction rolls back.
             var commitWasAttempted = await DbContext.Database

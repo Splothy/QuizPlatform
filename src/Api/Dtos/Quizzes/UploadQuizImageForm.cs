@@ -1,6 +1,6 @@
 ﻿namespace Api.Dtos.Quizzes;
 
-public class UploadQuizImageForm
+public sealed record UploadQuizImageForm
 {
     public IFormFile? File { get; set; }
 }

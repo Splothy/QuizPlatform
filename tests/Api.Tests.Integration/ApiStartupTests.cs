@@ -24,8 +24,13 @@ public sealed class ApiStartupTests(IntegrationTestWebFactory factory) : BaseInt
     [Fact]
     public async Task StartsApiAndAppliesInitialMigrationToPostgreSql()
     {
+        // Arrange
+        // InitializeAsync starts the API and seeds a category.
+
+        // Act
         using var response = await Client.GetAsync("/openapi/v1.json");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await DbContext.Database.GetAppliedMigrationsAsync())
             .Should().Contain(migration => migration.EndsWith("_Initial", StringComparison.Ordinal));

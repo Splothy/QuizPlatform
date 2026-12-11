@@ -4,6 +4,7 @@ using Application.Common.Interfaces.Services;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Services;
+using Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +38,7 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<IQuizQueries>(provider => provider.GetRequiredService<QuizRepository>());
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<INotificationService, QuizNotificationService>();
+        services.Configure<FileStorageSettings>(configuration.GetSection(FileStorageSettings.SectionName));
         services.AddScoped<IFileStorage, LocalFileStorage>();
 
         return services;
