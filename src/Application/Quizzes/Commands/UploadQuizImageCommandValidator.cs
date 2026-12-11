@@ -7,7 +7,8 @@ public sealed class UploadQuizImageCommandValidator: AbstractValidator<UploadQui
     public UploadQuizImageCommandValidator()
     {
         RuleFor(command => command.QuizId).NotEmpty();
-        RuleFor(command => command.OriginalName).NotEmpty();
+        RuleFor(command => command.OriginalName).Cascade(CascadeMode.Stop).NotEmpty()
+            .Must(QuizImageFilePath.HasSafeExtension).WithMessage("The file extension must be alphanumeric.");
         RuleFor(command => command.Length).GreaterThan(0);
         RuleFor(command => command.Content).NotNull();
 

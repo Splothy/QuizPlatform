@@ -1,4 +1,5 @@
 using Application.Common.Behaviours;
+using Application.Quizzes;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +12,7 @@ public static class ConfigureApplicationServices
         var assembly = typeof(ConfigureApplicationServices).Assembly;
 
         services.AddValidatorsFromAssembly(assembly);
+        services.AddScoped<QuizImageFileMutation>();
         services.AddMediatR(configuration =>
         {
             configuration.RegisterServicesFromAssembly(assembly);

@@ -1,10 +1,12 @@
 using Application.Common.Interfaces.Services;
 using Infrastructure.Settings;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Services;
 
-public sealed class LocalFileStorage(IOptions<FileStorageSettings> settings) : IFileStorage
+public sealed class LocalFileStorage(IOptions<FileStorageSettings> settings, ILogger<LocalFileStorage> logger)
+    : IFileStorage
 {
     private readonly string root = Path.GetFullPath(settings.Value.RootPath);
 
@@ -38,6 +40,45 @@ public sealed class LocalFileStorage(IOptions<FileStorageSettings> settings) : I
         }
     }
 
+    public async Task<IFileStorageChange> StageReplacementAsync(
+        string currentPath, string replacementPath, Stream content, CancellationToken cancellationToken)
+    {
+        var destination = GetDestination(replacementPath);
+        var change = MoveToBackup(currentPath, cancellationToken);
+
+        try
+        {
+            await SaveAsync(replacementPath, content, cancellationToken);
+            change.ReplacementPath = destination;
+            return change;
+        }
+        catch
+        {
+            change.Dispose();
+            throw;
+        }
+    }
+
+    public IFileStorageChange StageDeletion(string relativePath, CancellationToken cancellationToken)
+        => MoveToBackup(relativePath, cancellationToken);
+
+    private LocalFileStorageChange MoveToBackup(string relativePath, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var original = GetDestination(relativePath);
+        var backup = Path.Combine(Path.GetDirectoryName(original)!, Path.GetRandomFileName());
+
+        try
+        {
+            File.Move(original, backup);
+            return new LocalFileStorageChange(original, backup, logger);
+        }
+        catch (IOException exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return new LocalFileStorageChange(original, null, logger);
+        }
+    }
+
     private string GetDestination(string relativePath)
     {
         if (Path.IsPathRooted(relativePath))
@@ -55,5 +96,44 @@ public sealed class LocalFileStorage(IOptions<FileStorageSettings> settings) : I
         }
 
         return destination;
+    }
+
+    private sealed class LocalFileStorageChange(string original, string? backup, ILogger logger) : IFileStorageChange
+    {
+        private bool complete;
+
+        public string? ReplacementPath { get; set; }
+
+        public void Complete() => complete = true;
+
+        public void Dispose()
+        {
+            if (!complete)
+            {
+                if (ReplacementPath is not null)
+                {
+                    File.Delete(ReplacementPath);
+                }
+
+                if (backup is not null)
+                {
+                    File.Move(backup, original);
+                }
+
+                return;
+            }
+
+            if (backup is not null)
+            {
+                try
+                {
+                    File.Delete(backup);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning(exception, "Could not remove quiz image backup at {BackupPath}.", backup);
+                }
+            }
+        }
     }
 }

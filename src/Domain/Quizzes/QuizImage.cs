@@ -16,4 +16,6 @@ public class QuizImage
 
     public static QuizImage New(QuizImageId id, string originalName, QuizId quizId)
         => new(id, originalName, quizId);
+
+    public void ReplaceFile(string originalName) => OriginalName = originalName;
 }

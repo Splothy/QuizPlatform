@@ -57,6 +57,8 @@ Quiz Platform — REST API для керування вікторинами, к�
 | `POST /quizzes/{quizId}/images` | Завантажити файл у полі `file` форми `multipart/form-data` |
 | `GET /quizzes/{quizId}/images` | Отримати метадані всіх зображень вікторини |
 | `GET /quizzes/{quizId}/images/{imageId}` | Отримати метадані одного зображення цієї вікторини |
+| `PUT /quizzes/{quizId}/images/{imageId}` | Замінити файл через поле `file` форми `multipart/form-data` зі збереженням ID зображення |
+| `DELETE /quizzes/{quizId}/images/{imageId}` | Видалити файл зі сховища та запис зображення з БД |
 
 Щоб спробувати API у Swagger, створи категорію й використай її ID у масиві `categoryIds` під час створення вікторини. ID створеної вікторини знадобиться для завантаження зображення.
 

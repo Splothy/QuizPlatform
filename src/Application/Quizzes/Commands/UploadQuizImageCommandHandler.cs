@@ -2,8 +2,6 @@ using Application.Common.Interfaces.Repositories;
 using Application.Common.Interfaces.Services;
 using Application.Quizzes.Exceptions;
 using Domain.Quizzes;
-using FluentValidation;
-using FluentValidation.Results;
 using LanguageExt;
 using MediatR;
 using static LanguageExt.Prelude;
@@ -19,16 +17,9 @@ public sealed class UploadQuizImageCommandHandler(
         UploadQuizImageCommand request,
         CancellationToken cancellationToken)
     {
-        var extension = Path.GetExtension(request.OriginalName.Replace('\\', '/'));
-        if (extension.Skip(1).Any(character => !char.IsAsciiLetterOrDigit(character)))
-        {
-            throw new ValidationException(
-                [new ValidationFailure(nameof(request.OriginalName), "The file extension must be alphanumeric.")]);
-        }
-
         try
         {
-            return await transactions.ExecuteAsync(token => UploadAsync(request, extension, token), cancellationToken);
+            return await transactions.ExecuteAsync(token => UploadAsync(request, token), cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -42,7 +33,6 @@ public sealed class UploadQuizImageCommandHandler(
 
     private async Task<Either<QuizException, QuizImage>> UploadAsync(
         UploadQuizImageCommand request,
-        string extension,
         CancellationToken cancellationToken)
     {
         var quizId = new QuizId(request.QuizId);
@@ -52,7 +42,6 @@ public sealed class UploadQuizImageCommandHandler(
         }
 
         var image = QuizImage.New(QuizImageId.New(), request.OriginalName, quizId);
-        var relativePath = $"{quizId}/{image.Id}{extension}";
 
         if (!await repository.SaveQuizImageAsync(image, cancellationToken))
         {
@@ -60,7 +49,7 @@ public sealed class UploadQuizImageCommandHandler(
                 new QuizUnhandledException(new InvalidOperationException("The quiz image record was not saved.")));
         }
 
-        await fileStorage.SaveAsync(relativePath, request.Content, cancellationToken);
+        await fileStorage.SaveAsync(QuizImageFilePath.For(image), request.Content, cancellationToken);
 
         return Right<QuizException, QuizImage>(image);
     }

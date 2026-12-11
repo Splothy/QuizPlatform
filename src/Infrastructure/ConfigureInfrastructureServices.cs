@@ -38,6 +38,7 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<IQuizRepository>(provider => provider.GetRequiredService<QuizRepository>());
         services.AddScoped<IQuizQueries>(provider => provider.GetRequiredService<QuizRepository>());
         services.AddScoped<IQuizImageQueries, QuizImageQueries>();
+        services.AddScoped<IQuizImageRepository, QuizImageRepository>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<INotificationService, QuizNotificationService>();
         services.Configure<FileStorageSettings>(configuration.GetSection(FileStorageSettings.SectionName));
