@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Domain.Categories;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,30 @@ public sealed class ApiStartupTests(IntegrationTestWebFactory factory) : BaseInt
         var storedCategory = await DbContext.Categories.AsNoTracking()
             .SingleAsync(item => item.Id == category.Id);
         storedCategory.Name.Should().Be(category.Name);
+    }
+
+    [Fact]
+    public async Task DocumentsRequiredQuizSettingsAndGroupsImageUploadUnderQuizImages()
+    {
+        // Arrange
+        const string openApiPath = "/openapi/v1.json";
+
+        // Act
+        using var response = await Client.GetAsync(openApiPath);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = document.RootElement;
+        var createQuizSchema = root.GetProperty("components").GetProperty("schemas").GetProperty("CreateQuizDto");
+        createQuizSchema.GetProperty("required").EnumerateArray().Select(item => item.GetString())
+            .Should().Contain("settings");
+        var settingsSchema = createQuizSchema.GetProperty("properties").GetProperty("settings");
+        settingsSchema.GetProperty("$ref").GetString().Should().Be("#/components/schemas/QuizSettingsDto");
+
+        var uploadOperation = root.GetProperty("paths").GetProperty("/quizzes/{quizId}/images").GetProperty("post");
+        uploadOperation.GetProperty("tags").EnumerateArray().Select(item => item.GetString())
+            .Should().Equal("QuizImages");
     }
 
     public override async Task DisposeAsync()

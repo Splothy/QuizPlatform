@@ -38,12 +38,40 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var category = await response.Content.ReadFromJsonAsync<CategoryDto>();
+        var category = await response.Content.ReadFromJsonAsync<CategoryDetailsDto>();
         category.Should().NotBeNull();
         category!.Id.Should().Be(existingCategory.Id.Value);
         category.Name.Should().Be(existingCategory.Name);
         category.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
         category.CreatedAt.Should().BeCloseTo(existingCategory.CreatedAt, TimeSpan.FromMicroseconds(1));
+        category.Quizzes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetsOnlyQuizzesAssignedToTheRequestedCategory()
+    {
+        // Arrange
+        var geography = CategoriesTestData.Create("Geography");
+        var historyQuiz = QuizzesTestData.Create(
+            "History Quiz", "Questions about history", QuizSettings.Empty(), existingCategory.Id);
+        var mixedQuiz = QuizzesTestData.Create(
+            "Mixed Quiz", "Questions about both topics", QuizSettings.Empty(), existingCategory.Id, geography.Id);
+        var geographyQuiz = QuizzesTestData.Create(
+            "Geography Quiz", "Questions about geography", QuizSettings.Empty(), geography.Id);
+        DbContext.Categories.Add(geography);
+        DbContext.Quizzes.AddRange(historyQuiz, mixedQuiz, geographyQuiz);
+        await DbContext.SaveChangesAsync();
+
+        // Act
+        using var response = await Client.GetAsync($"/categories/{existingCategory.Id.Value}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var category = await response.Content.ReadFromJsonAsync<CategoryDetailsDto>();
+        category.Should().NotBeNull();
+        category!.Quizzes.Should().Equal(
+            new CategoryQuizDto(historyQuiz.Id.Value, historyQuiz.Title),
+            new CategoryQuizDto(mixedQuiz.Id.Value, mixedQuiz.Title));
     }
 
     [Fact]
@@ -172,11 +200,15 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
     }
 
     [Fact]
-    public async Task ListsCategoriesOrderedByName()
+    public async Task ListsCategoriesOrderedByNameWithTheirQuizzes()
     {
         // Arrange
         var geography = CategoriesTestData.Create("Geography");
-        DbContext.Categories.Add(geography);
+        var science = CategoriesTestData.Create("Science");
+        var quiz = QuizzesTestData.Create(
+            "Mixed Quiz", "Questions about both topics", QuizSettings.Empty(), geography.Id, existingCategory.Id);
+        DbContext.Categories.AddRange(geography, science);
+        DbContext.Quizzes.Add(quiz);
         await DbContext.SaveChangesAsync();
 
         // Act
@@ -184,10 +216,16 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var categories = await response.Content.ReadFromJsonAsync<CategoryDto[]>();
+        var categories = await response.Content.ReadFromJsonAsync<CategoryDetailsDto[]>();
         categories.Should().NotBeNull();
         categories!.Select(category => (category.Id, category.Name))
-            .Should().Equal((geography.Id.Value, geography.Name), (existingCategory.Id.Value, existingCategory.Name));
+            .Should().Equal(
+                (geography.Id.Value, geography.Name),
+                (existingCategory.Id.Value, existingCategory.Name),
+                (science.Id.Value, science.Name));
+        categories[0].Quizzes.Should().Equal(new CategoryQuizDto(quiz.Id.Value, quiz.Title));
+        categories[1].Quizzes.Should().Equal(new CategoryQuizDto(quiz.Id.Value, quiz.Title));
+        categories[2].Quizzes.Should().BeEmpty();
     }
 
     [Fact]
@@ -201,7 +239,7 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<CategoryDto[]>()).Should().BeEmpty();
+        (await response.Content.ReadFromJsonAsync<CategoryDetailsDto[]>()).Should().BeEmpty();
     }
 
     [Theory]

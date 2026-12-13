@@ -16,7 +16,8 @@ public static class ConfigureInfrastructureServices
 {
     public static IServiceCollection AddInfrastructureServices(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        string contentRootPath)
     {
         services.AddDbContext<ApplicationDbContext>(options =>
         {
@@ -41,7 +42,9 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<IQuizImageRepository, QuizImageRepository>();
         services.AddScoped<ITransactionRunner, TransactionRunner>();
         services.AddScoped<INotificationService, QuizNotificationService>();
-        services.Configure<FileStorageSettings>(configuration.GetSection(FileStorageSettings.SectionName));
+        services.AddOptions<FileStorageSettings>()
+            .Bind(configuration.GetSection(FileStorageSettings.SectionName))
+            .PostConfigure(settings => settings.RootPath = Path.GetFullPath(settings.RootPath, contentRootPath));
         services.AddScoped<IFileStorage, LocalFileStorage>();
 
         return services;

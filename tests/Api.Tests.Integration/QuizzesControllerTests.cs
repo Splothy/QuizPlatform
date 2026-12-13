@@ -186,24 +186,29 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
             .Which.Should().Be(new TestQuizCreatedNotification(id, quiz.Title, WasPersisted: true));
     }
 
-    [Fact]
-    public async Task UsesEmptySettingsWhenSettingsAreOmitted()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReturnsValidationProblemForMissingOrNullSettings(bool sendNullSettings)
     {
         // Arrange
-        var request = new
+        var request = new Dictionary<string, object?>
         {
-            Title = "History Quiz",
-            Description = "Questions about history",
-            CategoryIds = new[] { history.Id.Value }
+            ["title"] = "History Quiz",
+            ["description"] = "Questions about history",
+            ["categoryIds"] = new[] { history.Id.Value }
         };
+        if (sendNullSettings)
+        {
+            request["settings"] = null;
+        }
 
         // Act
         using var response = await Client.PostAsJsonAsync("/quizzes", request);
 
         // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var quiz = await DbContext.Quizzes.AsNoTracking().SingleAsync();
-        QuizSettingsDto.FromDomainModel(quiz.Settings).Should().Be(new QuizSettingsDto(null, null, null));
+        await AssertValidationProblemAsync(response, "Settings");
+        await AssertNoQuizWasCreatedAsync();
     }
 
     [Fact]
@@ -268,7 +273,12 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
     public async Task ReturnsValidationProblemForInvalidTitleDescriptionAndCategoryId()
     {
         // Arrange
-        var request = new CreateQuizDto("ab", new string('a', 501), [Guid.Empty]);
+        var request = ValidRequest() with
+        {
+            Title = "ab",
+            Description = new string('a', 501),
+            CategoryIds = [Guid.Empty]
+        };
 
         // Act
         using var response = await Client.PostAsJsonAsync("/quizzes", request);
@@ -353,7 +363,8 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         await AssertValidationProblemAsync(response, fieldName);
     }
 
-    private CreateQuizDto ValidRequest() => new("History Quiz", "Questions about history", [history.Id.Value]);
+    private CreateQuizDto ValidRequest() => new(
+        "History Quiz", "Questions about history", [history.Id.Value], new QuizSettingsDto(30, false, true));
 
     private async Task AssertNoQuizWasCreatedAsync()
     {

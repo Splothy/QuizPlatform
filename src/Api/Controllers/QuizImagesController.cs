@@ -64,6 +64,32 @@ public sealed class QuizImagesController(
             None: () => new QuizImageNotFoundException(parentId, id).ToObjectResult(logger));
     }
 
+    [HttpPost]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType<QuizImageDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> UploadImage(
+        [FromRoute] Guid quizId,
+        [FromForm] UploadQuizImageForm request,
+        CancellationToken cancellationToken)
+    {
+        if (request.File is not { } file)
+        {
+            ModelState.AddModelError("file", "An image file is required.");
+            return ValidationProblem(ModelState);
+        }
+
+        await using var content = file.OpenReadStream();
+        var command = new UploadQuizImageCommand(quizId, file.FileName, file.Length, content);
+        var result = await sender.Send(command, cancellationToken);
+
+        return result.Match<IActionResult>(
+            Right: image => StatusCode(StatusCodes.Status201Created, QuizImageDto.FromDomainModel(image)),
+            Left: error => error.ToObjectResult(logger));
+    }
+
     [HttpPut("{imageId}")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<QuizImageDto>(StatusCodes.Status200OK)]

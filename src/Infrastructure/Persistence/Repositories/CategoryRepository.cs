@@ -12,17 +12,22 @@ namespace Infrastructure.Persistence.Repositories;
 public sealed class CategoryRepository(ApplicationDbContext context) : ICategoryRepository, ICategoryQueries
 {
     public async Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken cancellationToken)
-        => await context.Categories.AsNoTracking()
+        => await CategoriesWithQuizzes()
             .OrderBy(category => category.Name)
             .ToListAsync(cancellationToken);
 
     public async Task<Option<Category>> GetByIdAsync(CategoryId id, CancellationToken cancellationToken)
     {
-        var category = await context.Categories.AsNoTracking()
+        var category = await CategoriesWithQuizzes()
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
 
         return category ?? Option<Category>.None;
     }
+
+    private IQueryable<Category> CategoriesWithQuizzes()
+        => context.Categories.AsNoTracking()
+            .Include(category => category.QuizCategories)
+            .ThenInclude(link => link.Quiz);
 
     public async Task<Option<Category>> GetByNameAsync(string name, CancellationToken cancellationToken)
     {

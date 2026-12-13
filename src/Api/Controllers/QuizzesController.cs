@@ -74,39 +74,12 @@ public sealed class QuizzesController(
         CancellationToken cancellationToken)
     {
         var command = new CreateQuizCommand(
-            request.Title, request.Description, request.CategoryIds, request.Settings?.ToDomainModel());
+            request.Title, request.Description, request.CategoryIds, request.Settings.ToDomainModel());
         var result = await sender.Send(command, cancellationToken);
 
         return result.Match<IActionResult>(
             Right: quiz => CreatedAtAction(
                 nameof(GetById), new { id = quiz.Id.Value }, QuizDto.FromDomainModel(quiz)),
-            Left: error => error.ToObjectResult(logger));
-    }
-
-    [HttpPost("{quizId}/images")]
-    [Consumes("multipart/form-data")]
-    [ProducesResponseType<QuizImageDto>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> UploadImage(
-        [FromRoute] Guid quizId,
-        [FromForm] UploadQuizImageForm request,
-        CancellationToken cancellationToken)
-    {
-        var file = request.File;
-        if (file is null)
-        {
-            ModelState.AddModelError("file", "An image file is required.");
-            return ValidationProblem(ModelState);
-        }
-
-        await using var content = file.OpenReadStream();
-        var command = new UploadQuizImageCommand(quizId, file.FileName, file.Length, content);
-        var result = await sender.Send(command, cancellationToken);
-
-        return result.Match<IActionResult>(
-            Right: image => StatusCode(StatusCodes.Status201Created, QuizImageDto.FromDomainModel(image)),
             Left: error => error.ToObjectResult(logger));
     }
 

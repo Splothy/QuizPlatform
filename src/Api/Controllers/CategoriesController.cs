@@ -18,15 +18,15 @@ public sealed class CategoriesController(
     : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType<CategoryDto[]>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CategoryDetailsDto[]>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         var categories = await queries.GetAllAsync(cancellationToken);
-        return Ok(categories.Select(CategoryDto.FromDomainModel).ToArray());
+        return Ok(categories.Select(CategoryDetailsDto.FromDomainModel).ToArray());
     }
 
     [HttpGet("{id}")]
-    [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CategoryDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
@@ -41,7 +41,7 @@ public sealed class CategoriesController(
         var category = await queries.GetByIdAsync(categoryId, cancellationToken);
 
         return category.Match<IActionResult>(
-            Some: value => Ok(CategoryDto.FromDomainModel(value)),
+            Some: value => Ok(CategoryDetailsDto.FromDomainModel(value)),
             None: () => new CategoryNotFoundException(categoryId).ToObjectResult(logger));
     }
 

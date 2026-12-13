@@ -14,7 +14,7 @@ public sealed record CreateQuizCommand(
     string Title,
     string Description,
     IReadOnlyList<Guid> CategoryIds,
-    QuizSettings? Settings) : IRequest<Either<QuizException, Quiz>>;
+    QuizSettings Settings) : IRequest<Either<QuizException, Quiz>>;
 
 public sealed class CreateQuizCommandHandler(
     IQuizRepository repository,
@@ -55,7 +55,7 @@ public sealed class CreateQuizCommandHandler(
             return Left<QuizException, Quiz>(new QuizCategoriesNotFoundException(missingIds));
         }
 
-        var quiz = Quiz.New(QuizId.New(), request.Title, request.Description, request.Settings ?? QuizSettings.Empty());
+        var quiz = Quiz.New(QuizId.New(), request.Title, request.Description, request.Settings);
         foreach (var categoryId in categoryIds)
         {
             quiz.AddCategory(categoryId);
