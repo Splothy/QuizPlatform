@@ -26,8 +26,7 @@ public sealed class LocalFileStorageTests
                 Options.Create(new FileStorageSettings { RootPath = directory.FullName }),
                 NullLogger<LocalFileStorage>.Instance);
             const string originalPath = "quiz/cover.png";
-            const string prefix = "quiz/";
-            var replacementPath = prefix + replacementName;
+            var replacementPath = replacementName is null ? null : $"quiz/{replacementName}";
             byte[] originalBytes = [10, 20];
             byte[] replacementBytes = [30, 40];
             using var originalFile = new MemoryStream(originalBytes);
@@ -35,7 +34,7 @@ public sealed class LocalFileStorageTests
             await storage.SaveAsync(originalPath, originalFile, CancellationToken.None);
 
             // Act
-            using (var staged = replacementName is null
+            using (var staged = replacementPath is null
                 ? storage.StageDeletion(originalPath, CancellationToken.None)
                 : await storage.StageReplacementAsync(originalPath, replacementPath, newFile, CancellationToken.None))
             {
@@ -47,15 +46,16 @@ public sealed class LocalFileStorageTests
 
             // Assert
             var remaining = Directory.GetFiles(directory.FullName, "*", SearchOption.AllDirectories);
-            if (commit && replacementName is null)
+            var expectedPath = commit ? replacementPath : originalPath;
+            if (expectedPath is null)
             {
                 remaining.Should().BeEmpty();
             }
             else
             {
-                var expectedPath = Path.GetFullPath(commit ? replacementPath : originalPath, directory.FullName);
-                remaining.Should().ContainSingle().Which.Should().Be(expectedPath);
-                var bytes = await File.ReadAllBytesAsync(expectedPath);
+                var fullPath = Path.GetFullPath(expectedPath, directory.FullName);
+                remaining.Should().Equal(fullPath);
+                var bytes = await File.ReadAllBytesAsync(fullPath);
                 bytes.Should().Equal(commit ? replacementBytes : originalBytes);
             }
         }

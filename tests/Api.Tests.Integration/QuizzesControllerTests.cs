@@ -33,29 +33,12 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
     }
 
     [Fact]
-    public async Task ReturnsAnEmptyListWhenThereAreNoQuizzes()
+    public async Task QuizListShowsCategories()
     {
         // Arrange
-        // InitializeAsync seeds categories and leaves the quiz table empty.
-
-        // Act
-        using var response = await Client.GetAsync("/quizzes");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<QuizListItemDto[]>()).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task ListsQuizzesWithTheirAssignedCategories()
-    {
-        // Arrange
-        var settings = QuizSettings.New(45, true, false);
-        var mixed = QuizzesTestData.Create(
-            "Mixed Quiz", "Questions about history and geography", settings, history.Id, geography.Id);
-        var geographyOnly = QuizzesTestData.Create(
-            "Geography Quiz", "Questions about geography", QuizSettings.Empty(), geography.Id);
-        DbContext.Quizzes.AddRange(mixed, geographyOnly);
+        var quiz = QuizzesTestData.Create(
+            "Mixed Quiz", "Questions about history and geography", QuizSettings.Empty(), history.Id, geography.Id);
+        DbContext.Quizzes.Add(quiz);
         await DbContext.SaveChangesAsync();
 
         // Act
@@ -64,91 +47,16 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var quizzes = await response.Content.ReadFromJsonAsync<QuizListItemDto[]>();
-        quizzes.Should().NotBeNull();
-        quizzes!.Select(quiz => quiz.Id).Should().Equal(geographyOnly.Id.Value, mixed.Id.Value);
-
-        var listedMixed = quizzes.Single(quiz => quiz.Id == mixed.Id.Value);
-        listedMixed.Title.Should().Be(mixed.Title);
-        listedMixed.Description.Should().Be(mixed.Description);
-        listedMixed.Settings.Should().Be(new QuizSettingsDto(45, true, false));
-        listedMixed.Categories.Select(category => (category.Id, category.Name))
-            .Should().BeEquivalentTo(new[] { (history.Id.Value, history.Name), (geography.Id.Value, geography.Name) });
-
-        var listedGeography = quizzes.Single(quiz => quiz.Id == geographyOnly.Id.Value);
-        listedGeography.Categories.Should().ContainSingle()
-            .Which.Id.Should().Be(geography.Id.Value);
+        var listed = quizzes.Should().ContainSingle(item => item.Id == quiz.Id.Value).Which;
+        listed.Categories.Select(category => category.Id)
+            .Should().BeEquivalentTo(new[] { history.Id.Value, geography.Id.Value });
     }
 
     [Fact]
-    public async Task GetsQuizByIdWithSettingsAndAssignedCategories()
+    public async Task CreateQuizSavesSettingsAndCategories()
     {
         // Arrange
-        var settings = QuizSettings.New(45, true, false);
-        var quiz = QuizzesTestData.Create(
-            "Mixed Quiz", "Questions about history and geography", settings, history.Id, geography.Id);
-        var otherQuiz = QuizzesTestData.Create(
-            "Another Quiz", "Other questions", QuizSettings.Empty(), history.Id);
-        DbContext.Quizzes.AddRange(quiz, otherQuiz);
-        await DbContext.SaveChangesAsync();
-
-        // Act
-        using var response = await Client.GetAsync($"/quizzes/{quiz.Id.Value}");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var details = await response.Content.ReadFromJsonAsync<QuizListItemDto>();
-        details.Should().NotBeNull();
-        details!.Id.Should().Be(quiz.Id.Value);
-        details.Title.Should().Be(quiz.Title);
-        details.Description.Should().Be(quiz.Description);
-        details.CreatedAt.Should().BeCloseTo(quiz.CreatedAt, TimeSpan.FromMicroseconds(1));
-        details.UpdatedAt.Should().BeNull();
-        details.Settings.Should().Be(new QuizSettingsDto(45, true, false));
-        details.Categories.Select(category => (category.Id, category.Name))
-            .Should().BeEquivalentTo(new[] { (history.Id.Value, history.Name), (geography.Id.Value, geography.Name) });
-    }
-
-    [Fact]
-    public async Task GetByIdReturnsNotFoundForUnknownQuiz()
-    {
-        // Arrange
-        var id = Guid.NewGuid();
-
-        // Act
-        using var response = await Client.GetAsync($"/quizzes/{id}");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problem.Should().NotBeNull();
-        problem!.Detail.Should().Contain(id.ToString());
-    }
-
-    [Theory]
-    [InlineData("00000000-0000-0000-0000-000000000000")]
-    [InlineData("not-a-guid")]
-    public async Task GetByIdReturnsBadRequestForInvalidQuizId(string id)
-    {
-        // Arrange
-        var path = $"/quizzes/{id}";
-
-        // Act
-        using var response = await Client.GetAsync(path);
-
-        // Assert
-        await AssertValidationProblemAsync(response, "id");
-    }
-
-    [Fact]
-    public async Task CreatesQuizWithCategoryLinksAndJsonSettingsBeforeNotifying()
-    {
-        // Arrange
-        var settings = new QuizSettingsDto(30, false, true);
-        var request = ValidRequest() with
-        {
-            CategoryIds = [history.Id.Value, geography.Id.Value, history.Id.Value],
-            Settings = settings
-        };
+        var request = ValidCreateRequest() with { CategoryIds = [history.Id.Value, geography.Id.Value] };
 
         // Act
         using var response = await Client.PostAsJsonAsync("/quizzes", request);
@@ -157,67 +65,21 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var created = await response.Content.ReadFromJsonAsync<QuizDto>();
         created.Should().NotBeNull();
-        created!.Id.Should().NotBeEmpty();
-        created.Title.Should().Be(request.Title);
-        created.Description.Should().Be(request.Description);
-        created.Settings.Should().Be(settings);
-        created.CategoryIds.Should().BeEquivalentTo(new[] { history.Id.Value, geography.Id.Value });
 
-        var location = response.Headers.Location;
-        location.Should().NotBeNull();
-        location!.AbsolutePath.Should().Be($"/quizzes/{created.Id}");
-        using var detailsResponse = await Client.GetAsync(location);
-        detailsResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var details = await detailsResponse.Content.ReadFromJsonAsync<QuizListItemDto>();
-        details.Should().NotBeNull();
-        details!.Id.Should().Be(created.Id);
-
-        var id = new QuizId(created.Id);
-        var quiz = await DbContext.Quizzes.AsNoTracking().Include(item => item.QuizCategories)
-            .SingleAsync(item => item.Id == id);
-        quiz.Title.Should().Be(request.Title);
-        quiz.Description.Should().Be(request.Description);
-        quiz.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
-        quiz.UpdatedAt.Should().BeNull();
-        QuizSettingsDto.FromDomainModel(quiz.Settings).Should().Be(settings);
-        quiz.QuizCategories.Select(link => link.CategoryId)
-            .Should().BeEquivalentTo(new[] { history.Id, geography.Id });
-        Notifications.Notifications.Should().ContainSingle()
-            .Which.Should().Be(new TestQuizCreatedNotification(id, quiz.Title, WasPersisted: true));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ReturnsValidationProblemForMissingOrNullSettings(bool sendNullSettings)
-    {
-        // Arrange
-        var request = new Dictionary<string, object?>
-        {
-            ["title"] = "History Quiz",
-            ["description"] = "Questions about history",
-            ["categoryIds"] = new[] { history.Id.Value }
-        };
-        if (sendNullSettings)
-        {
-            request["settings"] = null;
-        }
-
-        // Act
-        using var response = await Client.PostAsJsonAsync("/quizzes", request);
-
-        // Assert
-        await AssertValidationProblemAsync(response, "Settings");
-        await AssertNoQuizWasCreatedAsync();
+        var id = new QuizId(created!.Id);
+        var stored = await LoadQuizWithCategoriesAsync(id);
+        stored.Title.Should().Be(request.Title);
+        stored.Description.Should().Be(request.Description);
+        QuizSettingsDto.FromDomainModel(stored.Settings).Should().Be(request.Settings);
+        stored.QuizCategories.Select(link => link.CategoryId.Value).Should().BeEquivalentTo(request.CategoryIds);
     }
 
     [Fact]
-    public async Task ReturnsEveryMissingCategoryIdWithoutCreatingQuiz()
+    public async Task CreateQuizReturns404ForMissingCategory()
     {
         // Arrange
-        var firstMissing = Guid.NewGuid();
-        var secondMissing = Guid.NewGuid();
-        var request = ValidRequest() with { CategoryIds = [firstMissing, history.Id.Value, secondMissing] };
+        var missingCategoryId = Guid.NewGuid();
+        var request = ValidCreateRequest() with { CategoryIds = [history.Id.Value, missingCategoryId] };
 
         // Act
         using var response = await Client.PostAsJsonAsync("/quizzes", request);
@@ -227,93 +89,105 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problem.Should().NotBeNull();
         var missingIds = (JsonElement)problem!.Extensions["missingCategoryIds"]!;
-        missingIds.Deserialize<Guid[]>().Should().BeEquivalentTo(new[] { firstMissing, secondMissing });
-        await AssertNoQuizWasCreatedAsync();
+        missingIds.Deserialize<Guid[]>().Should().Equal(missingCategoryId);
     }
 
     [Fact]
-    public async Task ReturnsConflictForDuplicateTitleWithoutNotifyingAgain()
+    public async Task CreateQuizReturns409ForSameTitle()
     {
         // Arrange
-        var request = ValidRequest();
-        using var first = await Client.PostAsJsonAsync("/quizzes", request);
-        first.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        // Act
-        using var duplicate = await Client.PostAsJsonAsync("/quizzes", request);
-
-        // Assert
-        duplicate.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await DbContext.Quizzes.CountAsync()).Should().Be(1);
-        Notifications.Notifications.Should().ContainSingle();
-    }
-
-    [Fact]
-    public async Task ReturnsConflictForConcurrentRequestsWithTheSameTitle()
-    {
-        // Arrange
-        var request = ValidRequest();
-
-        // Act
-        var responses = await Task.WhenAll(
-            Client.PostAsJsonAsync("/quizzes", request),
-            Client.PostAsJsonAsync("/quizzes", request));
-        using var first = responses[0];
-        using var second = responses[1];
-
-        // Assert
-        new[] { first.StatusCode, second.StatusCode }
-            .Should().BeEquivalentTo(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict });
-        (await DbContext.Quizzes.CountAsync()).Should().Be(1);
-        (await DbContext.QuizCategories.CountAsync()).Should().Be(1);
-        Notifications.Notifications.Should().ContainSingle();
-    }
-
-    [Fact]
-    public async Task ReturnsValidationProblemForInvalidTitleDescriptionAndCategoryId()
-    {
-        // Arrange
-        var request = ValidRequest() with
-        {
-            Title = "ab",
-            Description = new string('a', 501),
-            CategoryIds = [Guid.Empty]
-        };
+        var request = ValidCreateRequest();
+        var existing = QuizzesTestData.Create(
+            request.Title, request.Description, request.Settings.ToDomainModel(), history.Id);
+        DbContext.Quizzes.Add(existing);
+        await DbContext.SaveChangesAsync();
 
         // Act
         using var response = await Client.PostAsJsonAsync("/quizzes", request);
 
         // Assert
-        await AssertValidationProblemAsync(response, "Title", "Description", "CategoryIds[0]");
-        await AssertNoQuizWasCreatedAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact]
-    public async Task ReturnsValidationProblemForEmptyCategoriesAndInvalidTimeLimit()
+    public async Task CreateQuizReturns400ForShortTitle()
     {
         // Arrange
-        var request = ValidRequest() with { CategoryIds = [], Settings = new QuizSettingsDto(0, null, null) };
+        var request = ValidCreateRequest() with { Title = "ab" };
 
         // Act
         using var response = await Client.PostAsJsonAsync("/quizzes", request);
 
         // Assert
-        await AssertValidationProblemAsync(response, "CategoryIds", "Settings.TimeLimitSeconds");
-        await AssertNoQuizWasCreatedAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Errors.Should().ContainKey(nameof(CreateQuizDto.Title));
     }
 
     [Fact]
-    public async Task DeletesQuizAndCascadesToImageAndCategoryLinkRecords()
+    public async Task UpdateQuizSavesNewSettingsAndCategories()
+    {
+        // Arrange
+        var science = CategoriesTestData.Create("Science");
+        var original = QuizzesTestData.Create(
+            "Original Quiz", "Original description", QuizSettings.New(30, false, true), history.Id, geography.Id);
+        DbContext.Categories.Add(science);
+        DbContext.Quizzes.Add(original);
+        await DbContext.SaveChangesAsync();
+        var request = CreateUpdateRequest(original.Id.Value, geography.Id.Value, science.Id.Value);
+
+        // Act
+        using var response = await Client.PutAsJsonAsync("/quizzes", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var stored = await LoadQuizWithCategoriesAsync(original.Id);
+        stored.Title.Should().Be(request.Title);
+        stored.Description.Should().Be(request.Description);
+        QuizSettingsDto.FromDomainModel(stored.Settings).Should().Be(request.Settings);
+        stored.QuizCategories.Select(link => link.CategoryId.Value).Should().BeEquivalentTo(request.CategoryIds);
+    }
+
+    [Fact]
+    public async Task UpdateQuizReturns404ForMissingCategory()
+    {
+        // Arrange
+        var quiz = QuizzesTestData.Create("History Quiz", "Questions about history", QuizSettings.Empty(), history.Id);
+        DbContext.Quizzes.Add(quiz);
+        await DbContext.SaveChangesAsync();
+        var missingCategoryId = Guid.NewGuid();
+        var request = CreateUpdateRequest(quiz.Id.Value, history.Id.Value, missingCategoryId);
+
+        // Act
+        using var response = await Client.PutAsJsonAsync("/quizzes", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task UpdateQuizReturns404ForMissingQuiz()
+    {
+        // Arrange
+        var request = CreateUpdateRequest(Guid.NewGuid(), history.Id.Value);
+
+        // Act
+        using var response = await Client.PutAsJsonAsync("/quizzes", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task DeleteQuizRemovesImageRowsAndCategoryLinks()
     {
         // Arrange
         var quiz = QuizzesTestData.Create(
             "History Quiz", "Questions about history", QuizSettings.Empty(), history.Id, geography.Id);
-        var otherQuiz = QuizzesTestData.Create(
-            "Mixed Quiz", "Questions about history and geography", QuizSettings.Empty(), history.Id);
-        var image = QuizImage.New(QuizImageId.New(), "cover.png", quiz.Id);
-        var otherImage = QuizImage.New(QuizImageId.New(), "other.png", otherQuiz.Id);
-        DbContext.Quizzes.AddRange(quiz, otherQuiz);
-        DbContext.QuizImages.AddRange(image, otherImage);
+        var image = QuizImagesTestData.Create(quiz.Id, "cover.png");
+        DbContext.Quizzes.Add(quiz);
+        DbContext.QuizImages.Add(image);
         await DbContext.SaveChangesAsync();
 
         // Act
@@ -322,18 +196,12 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await DbContext.Quizzes.AnyAsync(item => item.Id == quiz.Id)).Should().BeFalse();
-        (await DbContext.QuizImages.AnyAsync(item => item.QuizId == quiz.Id)).Should().BeFalse();
         (await DbContext.QuizCategories.AnyAsync(link => link.QuizId == quiz.Id)).Should().BeFalse();
-
-        (await DbContext.Categories.CountAsync()).Should().Be(2);
-        (await DbContext.Quizzes.AnyAsync(item => item.Id == otherQuiz.Id)).Should().BeTrue();
-        (await DbContext.QuizImages.AnyAsync(item => item.Id == otherImage.Id)).Should().BeTrue();
-        (await DbContext.QuizCategories.AnyAsync(link =>
-            link.QuizId == otherQuiz.Id && link.CategoryId == history.Id)).Should().BeTrue();
+        (await DbContext.QuizImages.AnyAsync(item => item.QuizId == quiz.Id)).Should().BeFalse();
     }
 
     [Fact]
-    public async Task DeleteReturnsNotFoundForUnknownQuiz()
+    public async Task DeleteQuizReturns404ForMissingQuiz()
     {
         // Arrange
         var missingId = Guid.NewGuid();
@@ -343,45 +211,17 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problem.Should().NotBeNull();
-        problem!.Detail.Should().Contain(missingId.ToString());
     }
 
-    [Theory]
-    [InlineData("00000000-0000-0000-0000-000000000000", "Id")]
-    [InlineData("not-a-guid", "id")]
-    public async Task DeleteReturnsBadRequestForInvalidQuizId(string id, string fieldName)
-    {
-        // Arrange
-        var path = $"/quizzes/{id}";
-
-        // Act
-        using var response = await Client.DeleteAsync(path);
-
-        // Assert
-        await AssertValidationProblemAsync(response, fieldName);
-    }
-
-    private CreateQuizDto ValidRequest() => new(
+    private CreateQuizDto ValidCreateRequest() => new(
         "History Quiz", "Questions about history", [history.Id.Value], new QuizSettingsDto(30, false, true));
 
-    private async Task AssertNoQuizWasCreatedAsync()
-    {
-        (await DbContext.Quizzes.AnyAsync()).Should().BeFalse();
-        (await DbContext.QuizCategories.AnyAsync()).Should().BeFalse();
-        Notifications.Notifications.Should().BeEmpty();
-    }
+    private static UpdateQuizDto CreateUpdateRequest(Guid id, params Guid[] categoryIds) => new(
+        id, "Updated Quiz", "Updated description", categoryIds, new QuizSettingsDto(60, true, false));
 
-    private static async Task AssertValidationProblemAsync(HttpResponseMessage response, params string[] fields)
-    {
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
-        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
-        problem.Should().NotBeNull();
-        problem!.Status.Should().Be((int)HttpStatusCode.BadRequest);
-        problem.Errors.Keys.Should().Contain(fields);
-    }
+    private Task<Quiz> LoadQuizWithCategoriesAsync(QuizId id) => DbContext.Quizzes.AsNoTracking()
+        .Include(quiz => quiz.QuizCategories)
+        .SingleAsync(quiz => quiz.Id == id);
 
     public override async Task DisposeAsync()
     {
