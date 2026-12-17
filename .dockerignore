@@ -1,0 +1,8 @@
+*
+!src/
+**/bin/
+**/obj/
+**/.env*
+src/Api/images/
+src/Api/Properties/launchSettings.json
+src/Api/Api.http

@@ -25,7 +25,7 @@ public sealed class QuizzesController(
     }
 
     [HttpGet("{id}")]
-    [ProducesResponseType<QuizListItemDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<QuizDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById([FromRoute] Guid id, CancellationToken cancellationToken)
@@ -40,7 +40,7 @@ public sealed class QuizzesController(
         var quiz = await queries.GetByIdAsync(quizId, cancellationToken);
 
         return quiz.Match<IActionResult>(
-            Some: value => Ok(QuizListItemDto.FromDomainModel(value)),
+            Some: value => Ok(QuizDetailsDto.FromDomainModel(value)),
             None: () => new QuizNotFoundException(quizId).ToObjectResult(logger));
     }
 
@@ -74,7 +74,7 @@ public sealed class QuizzesController(
         CancellationToken cancellationToken)
     {
         var command = new CreateQuizCommand(
-            request.Title, request.Description, request.CategoryIds, request.Settings.ToDomainModel());
+            request.Title, request.Description, request.CategoryIds, request.Settings.ToDomainModel(), request.Questions);
         var result = await sender.Send(command, cancellationToken);
 
         return result.Match<IActionResult>(

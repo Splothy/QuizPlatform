@@ -47,6 +47,68 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("categories", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Quizzes.Answer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_correct");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_answers");
+
+                    b.HasIndex("QuestionId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_answers_question_id_position");
+
+                    b.ToTable("answers", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Question", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_questions");
+
+                    b.HasIndex("QuizId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ix_questions_quiz_id_position");
+
+                    b.ToTable("questions", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Quizzes.Quiz", b =>
                 {
                     b.Property<Guid>("Id")
@@ -126,6 +188,30 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("quiz_images", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Quizzes.Answer", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Question", "Question")
+                        .WithMany("Answers")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_answers_questions_question_id");
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Question", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Quiz", "Quiz")
+                        .WithMany("Questions")
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_questions_quizzes_quiz_id");
+
+                    b.Navigation("Quiz");
+                });
+
             modelBuilder.Entity("Domain.Quizzes.Quiz", b =>
                 {
                     b.OwnsOne("Domain.Quizzes.QuizSettings", "Settings", b1 =>
@@ -193,9 +279,16 @@ namespace Infrastructure.Persistence.Migrations
                     b.Navigation("QuizCategories");
                 });
 
+            modelBuilder.Entity("Domain.Quizzes.Question", b =>
+                {
+                    b.Navigation("Answers");
+                });
+
             modelBuilder.Entity("Domain.Quizzes.Quiz", b =>
                 {
                     b.Navigation("Images");
+
+                    b.Navigation("Questions");
 
                     b.Navigation("QuizCategories");
                 });

@@ -13,7 +13,14 @@ public static class SetupModule
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddControllers(options => options.Filters.Add<DtoValidationFilter>());
+        services.AddControllers(options =>
+        {
+            options.Filters.Add<DtoValidationFilter>();
+            if (configuration.GetValue<bool>("PublicDemo"))
+            {
+                options.Filters.Add<PublicDemoFilter>();
+            }
+        });
         services.AddValidatorsFromAssembly(typeof(SetupModule).Assembly);
         services.AddProblemDetails();
         services.AddExceptionHandler<ValidationExceptionHandler>();

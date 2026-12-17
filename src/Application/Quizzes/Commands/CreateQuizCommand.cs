@@ -14,7 +14,12 @@ public sealed record CreateQuizCommand(
     string Title,
     string Description,
     IReadOnlyList<Guid> CategoryIds,
-    QuizSettings Settings) : IRequest<Either<QuizException, Quiz>>;
+    QuizSettings Settings,
+    IReadOnlyList<CreateQuestionInput>? Questions = null) : IRequest<Either<QuizException, Quiz>>;
+
+public sealed record CreateQuestionInput(string Text, IReadOnlyList<CreateAnswerInput> Answers);
+
+public sealed record CreateAnswerInput(string Text, bool IsCorrect);
 
 public sealed class CreateQuizCommandHandler(
     IQuizRepository repository,
@@ -59,6 +64,15 @@ public sealed class CreateQuizCommandHandler(
         foreach (var categoryId in categoryIds)
         {
             quiz.AddCategory(categoryId);
+        }
+
+        foreach (var input in request.Questions ?? [])
+        {
+            var question = quiz.AddQuestion(input.Text.Trim());
+            foreach (var answer in input.Answers)
+            {
+                question.AddAnswer(answer.Text.Trim(), answer.IsCorrect);
+            }
         }
 
         if (!await repository.TryAddAsync(quiz, cancellationToken))

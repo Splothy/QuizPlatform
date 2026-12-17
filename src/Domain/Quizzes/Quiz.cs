@@ -12,6 +12,7 @@ public class Quiz
     public QuizSettings Settings { get; private set; } = QuizSettings.Empty();
     public ICollection<QuizCategory> QuizCategories { get; private set; } = [];
     public ICollection<QuizImage> Images { get; private set; } = [];
+    public ICollection<Question> Questions { get; private set; } = [];
     
     private Quiz(QuizId id, string title, string description, DateTime createdAt)
     {
@@ -26,6 +27,13 @@ public class Quiz
     
     public void AddCategory(CategoryId categoryId)
         => QuizCategories.Add(QuizCategory.New(Id, categoryId));
+
+    public Question AddQuestion(string text)
+    {
+        var question = Question.New(QuestionId.New(), Id, text, Questions.Count);
+        Questions.Add(question);
+        return question;
+    }
 
     public void SyncCategories(IEnumerable<CategoryId> categoryIds)
     {

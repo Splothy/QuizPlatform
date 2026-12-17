@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Api.Dtos.Quizzes;
+using Application.Quizzes.Commands;
 using Domain.Categories;
 using Domain.Quizzes;
 using FluentAssertions;
@@ -48,8 +49,116 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var quizzes = await response.Content.ReadFromJsonAsync<QuizListItemDto[]>();
         var listed = quizzes.Should().ContainSingle(item => item.Id == quiz.Id.Value).Which;
+        listed.QuestionCount.Should().Be(0);
         listed.Categories.Select(category => category.Id)
             .Should().BeEquivalentTo(new[] { history.Id.Value, geography.Id.Value });
+    }
+
+    [Fact]
+    public async Task CreateQuizWithoutQuestionsKeepsLegacyContract()
+    {
+        // Arrange
+        var quiz = ValidCreateRequest();
+        var request = new { quiz.Title, quiz.Description, quiz.CategoryIds, quiz.Settings };
+
+        // Act
+        using var response = await Client.PostAsJsonAsync("/quizzes", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var details = await Client.GetFromJsonAsync<QuizDetailsDto>(response.Headers.Location);
+        details!.Questions.Should().BeEmpty();
+        details.Settings.Should().Be(quiz.Settings);
+    }
+
+    [Fact]
+    public async Task QuizQuestionsKeepOrderAndIdsUntilQuizIsDeleted()
+    {
+        // Arrange
+        var request = ValidCreateRequest() with
+        {
+            Questions =
+            [
+                new(" Second letter? ", ValidAnswers()),
+                new("Letter after A?", ValidAnswers().Reverse().ToArray())
+            ]
+        };
+
+        // Act
+        using var response = await Client.PostAsJsonAsync("/quizzes", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await response.Content.ReadFromJsonAsync<QuizDto>();
+        var path = $"/quizzes/{created!.Id}";
+        response.Headers.Location!.AbsolutePath.Should().Be(path);
+        Notifications.Notifications.Should().ContainSingle(item => item.Id.Value == created.Id && item.WasPersisted);
+
+        var list = await Client.GetFromJsonAsync<JsonElement[]>("/quizzes");
+        var listed = list!.Single();
+        listed.GetProperty("questionCount").GetInt32().Should().Be(2);
+        listed.TryGetProperty("questions", out _).Should().BeFalse();
+
+        var details = await Client.GetFromJsonAsync<QuizDetailsDto>(path);
+        details!.Questions.Select(item => item.Text).Should().Equal("Second letter?", "Letter after A?");
+        details.Questions.Select(item => item.Id).Should().OnlyHaveUniqueItems().And.NotContain(Guid.Empty);
+        details.Questions.SelectMany(item => item.Answers).Select(item => item.Id)
+            .Should().OnlyHaveUniqueItems().And.NotContain(Guid.Empty);
+        details.Questions[0].Answers.Select(answer => answer.Text).Should().Equal("A", "B", "C", "D");
+        details.Questions[1].Answers.Select(answer => answer.Text).Should().Equal("D", "C", "B", "A");
+        details.Questions[0].Answers.Single(answer => answer.IsCorrect).Text.Should().Be("B");
+
+        var update = CreateUpdateRequest(created.Id, geography.Id.Value);
+        using var updated = await Client.PutAsJsonAsync("/quizzes", update);
+        updated.StatusCode.Should().Be(HttpStatusCode.OK);
+        var reloaded = await Client.GetFromJsonAsync<QuizDetailsDto>(path);
+        reloaded!.Title.Should().Be(update.Title);
+        reloaded.Questions.Should().BeEquivalentTo(details.Questions, options => options.WithStrictOrdering());
+
+        using var deleted = await Client.DeleteAsync(path);
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await DbContext.Questions.AnyAsync()).Should().BeFalse();
+        (await DbContext.Answers.AnyAsync()).Should().BeFalse();
+    }
+
+    public static TheoryData<CreateQuestionInput[], string> InvalidQuestions()
+    {
+        var answers = ValidAnswers();
+        var question = new CreateQuestionInput("Second letter?", answers);
+        const string field = "Questions[1].Answers";
+        return new TheoryData<CreateQuestionInput[], string>
+        {
+            { [], "Questions" },
+            { [question, null!], "Questions[1]" },
+            { [question, question with { Text = "  " }], "Questions[1].Text" },
+            { [question, question with { Answers = null! }], field },
+            { [question, question with { Answers = answers[..3] }], field },
+            { [question, question with { Answers = [.. answers, new("E", false)] }], field },
+            { [question, question with { Answers = [answers[0], new("B", false), .. answers[2..]] }], field },
+            { [question, question with { Answers = [new("A", true), .. answers[1..]] }], field },
+            { [question, question with { Answers = [null!, .. answers[1..]] }], field + "[0]" },
+            { [question, question with { Answers = [new(" ", false), .. answers[1..]] }], field + "[0].Text" }
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidQuestions))]
+    public async Task InvalidQuestionsReturnFieldErrorWithoutSavingQuiz(CreateQuestionInput[] questions, string field)
+    {
+        // Arrange
+        var request = ValidCreateRequest() with { Questions = questions };
+
+        // Act
+        using var response = await Client.PostAsJsonAsync("/quizzes", request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        problem!.Errors.Should().ContainKey(field);
+        (await DbContext.Quizzes.AnyAsync()).Should().BeFalse();
+        (await DbContext.Questions.AnyAsync()).Should().BeFalse();
+        (await DbContext.Answers.AnyAsync()).Should().BeFalse();
+        Notifications.Notifications.Should().BeEmpty();
     }
 
     [Fact]
@@ -212,6 +321,9 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    private static CreateAnswerInput[] ValidAnswers() =>
+        [new(" A ", false), new("B", true), new("C", false), new("D", false)];
 
     private CreateQuizDto ValidCreateRequest() => new(
         "History Quiz", "Questions about history", [history.Id.Value], new QuizSettingsDto(30, false, true));

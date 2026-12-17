@@ -1,6 +1,93 @@
 @Api_HostAddress = http://localhost:5017
 
-GET {{Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Створити категорії на чистій БД
+POST {{Api_HostAddress}}/categories
+Content-Type: application/json
+
+{ "name": "Веброзробка" }
 
 ###
+POST {{Api_HostAddress}}/categories
+Content-Type: application/json
+
+{ "name": "Географія" }
+
+### Зчитати ID наявних категорій у Rider
+GET {{Api_HostAddress}}/categories
+
+> {%
+    client.global.set("webId", response.body.find(item => item.name === "Веброзробка").id)
+    client.global.set("geographyId", response.body.find(item => item.name === "Географія").id)
+%}
+
+### Квіз з таймером
+POST {{Api_HostAddress}}/quizzes
+Content-Type: application/json
+
+{
+  "title": "Основи React",
+  "description": "Компоненти та локальний стан",
+  "categoryIds": ["{{webId}}"],
+  "settings": { "timeLimitSeconds": 30, "shuffleQuestions": false, "showCorrectAnswers": true },
+  "questions": [
+    {
+      "text": "Який хук зберігає локальний стан компонента?",
+      "answers": [
+        { "text": "useEffect", "isCorrect": false },
+        { "text": "useState", "isCorrect": true },
+        { "text": "useId", "isCorrect": false },
+        { "text": "useMemo", "isCorrect": false }
+      ]
+    },
+    {
+      "text": "Який атрибут допомагає React відстежувати елементи списку?",
+      "answers": [
+        { "text": "className", "isCorrect": false },
+        { "text": "name", "isCorrect": false },
+        { "text": "key", "isCorrect": true },
+        { "text": "title", "isCorrect": false }
+      ]
+    }
+  ]
+}
+
+### Квіз без таймера
+POST {{Api_HostAddress}}/quizzes
+Content-Type: application/json
+
+{
+  "title": "Столиці Європи",
+  "description": "Визначте столицю кожної країни",
+  "categoryIds": ["{{geographyId}}"],
+  "settings": { "timeLimitSeconds": null, "shuffleQuestions": true, "showCorrectAnswers": false },
+  "questions": [
+    {
+      "text": "Яке місто є столицею Португалії?",
+      "answers": [
+        { "text": "Лісабон", "isCorrect": true },
+        { "text": "Порту", "isCorrect": false },
+        { "text": "Коїмбра", "isCorrect": false },
+        { "text": "Фару", "isCorrect": false }
+      ]
+    },
+    {
+      "text": "Яке місто є столицею Швейцарії?",
+      "answers": [
+        { "text": "Женева", "isCorrect": false },
+        { "text": "Цюрих", "isCorrect": false },
+        { "text": "Базель", "isCorrect": false },
+        { "text": "Берн", "isCorrect": true }
+      ]
+    }
+  ]
+}
+
+### Каталог і деталі
+GET {{Api_HostAddress}}/quizzes
+
+> {%
+    client.global.set("quizId", response.body.find(item => item.title === "Основи React").id)
+%}
+
+###
+GET {{Api_HostAddress}}/quizzes/{{quizId}}

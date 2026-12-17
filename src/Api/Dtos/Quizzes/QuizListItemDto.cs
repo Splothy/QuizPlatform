@@ -1,5 +1,5 @@
 using Api.Dtos.Categories;
-using Domain.Quizzes;
+using Application.Common.Interfaces.Queries;
 
 namespace Api.Dtos.Quizzes;
 
@@ -10,14 +10,16 @@ public sealed record QuizListItemDto(
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     IReadOnlyList<CategoryDto> Categories,
-    QuizSettingsDto Settings)
+    QuizSettingsDto Settings,
+    int QuestionCount)
 {
-    public static QuizListItemDto FromDomainModel(Quiz quiz) => new(
-        quiz.Id.Value,
-        quiz.Title,
-        quiz.Description,
-        quiz.CreatedAt,
-        quiz.UpdatedAt,
-        quiz.QuizCategories.Select(link => CategoryDto.FromDomainModel(link.Category!)).ToArray(),
-        QuizSettingsDto.FromDomainModel(quiz.Settings));
+    public static QuizListItemDto FromDomainModel(QuizListItem item) => new(
+        item.Quiz.Id.Value,
+        item.Quiz.Title,
+        item.Quiz.Description,
+        item.Quiz.CreatedAt,
+        item.Quiz.UpdatedAt,
+        item.Quiz.QuizCategories.Select(link => CategoryDto.FromDomainModel(link.Category!)).ToArray(),
+        QuizSettingsDto.FromDomainModel(item.Quiz.Settings),
+        item.QuestionCount);
 }

@@ -9,14 +9,19 @@ namespace Infrastructure.Persistence.Repositories;
 
 public sealed class QuizRepository(ApplicationDbContext context) : IQuizRepository, IQuizQueries
 {
-    public async Task<IReadOnlyList<Quiz>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<QuizListItem>> GetAllAsync(CancellationToken cancellationToken)
         => await QuizzesWithCategories()
             .OrderBy(quiz => quiz.Title)
+            .Select(quiz => new QuizListItem(quiz, quiz.Questions.Count))
             .ToListAsync(cancellationToken);
 
     public async Task<Option<Quiz>> GetByIdAsync(QuizId id, CancellationToken cancellationToken)
     {
-        var quiz = await QuizzesWithCategories().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        var quiz = await QuizzesWithCategories()
+            .Include(item => item.Questions)
+            .ThenInclude(question => question.Answers)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
 
         return quiz ?? Option<Quiz>.None;
     }
