@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 210" fill="none" stroke="#201E40" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#c9b8ff" stroke="none" d="M0 0h440v210H0z"/>
+  <defs>
+    <path id="spark" d="M0-14Q2-2 12 0 2 2 0 14-2 2-12 0-2-2 0-14Z"/>
+    <path id="rays" d="M0 0l-9-12M-7 7l-16-4m17 13-13 5"/>
+  </defs>
+  <path d="M-5 148Q40 89 96 146T220 178T354 63T448 51M-4 166Q40 106 96 163T220 195T359 75T445 66" stroke="#ae93fa" stroke-width="2"/>
+  <g transform="rotate(-7 222 112)">
+    <rect x="135" y="53" width="175" height="124" rx="14" fill="#201e40"/>
+    <rect x="129" y="46" width="175" height="124" rx="14" fill="#fffdf9"/>
+    <path d="M130 70h173"/>
+    <path stroke-width="6" d="M143 58h.1m10 0h.1m10 0h.1"/>
+    <path d="M249 58h40" stroke-width="3"/>
+    <rect x="139" y="79" width="155" height="82" rx="7" fill="#292752"/>
+    <g stroke="#74edff" stroke-width="3.7" transform="translate(215 119)">
+      <ellipse rx="40" ry="15"/><ellipse rx="40" ry="15" transform="rotate(60)"/><ellipse rx="40" ry="15" transform="rotate(-60)"/>
+      <circle r="7" fill="#74edff" stroke="none"/>
+    </g>
+  </g>
+  <g transform="rotate(10 301 60)">
+    <rect x="265" y="39" width="84" height="51" rx="12" fill="#201e40"/>
+    <rect x="262" y="34" width="84" height="51" rx="12" fill="#ffdf5c"/>
+    <path d="m285 50-11 10 11 9m37-19 11 10-11 9m-14-23-10 28" stroke-width="5"/>
+  </g>
+  <path d="m281 129 47 19-19 5 12 20-13 7-11-21-13 13Z" fill="#fff"/>
+  <use href="#spark" x="100" y="91" fill="#fff"/><use href="#spark" x="368" y="125" fill="#ffe46f"/>
+  <use href="#rays" x="107" y="144"/>
+  <path d="M174 27l-3-10m12 9 6-9m-25 16-9-5"/>
+  <circle cx="55" cy="113" r="4" fill="#201e40"/><circle cx="390" cy="55" r="4" fill="#fff"/>
+</svg>

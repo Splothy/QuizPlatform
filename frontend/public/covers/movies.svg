@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 210" fill="none" stroke="#201E40" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#ffabbf" stroke="none" d="M0 0h440v210H0z"/>
+  <defs>
+    <path id="spark" d="M0-14Q2-2 12 0 2 2 0 14-2 2-12 0-2-2 0-14Z"/>
+    <path id="rays" d="M0 0l-9-12M-7 7l-16-4m17 13-13 5"/>
+  </defs>
+  <path d="M-3 152Q98 113 172 135T336 114T450 81M-3 168Q98 129 172 151T336 130T450 97" stroke="#f48ca6" stroke-width="2"/>
+  <g transform="rotate(13 290 126)">
+    <path fill="#fff4d6" d="M254 95q-16-11-4-25-6-20 12-22 6-19 21-11 8-13 24-4 16-12 24 4 20-3 17 17 14 8 6 22 6 13-10 23Z"/>
+    <path d="M274 60q-10-14 10-14m14 24q4-13 18-6m3-17q11-8 15 5" stroke="#eb9956" stroke-width="5"/>
+    <path fill="#fff" d="m245 80 112-3-17 99h-76Z"/>
+    <path d="m260 83 15 91h17l-7-91m31-2-6 93h16l10-93" stroke="none" fill="#ff545c"/>
+    <path d="M246 80h110" stroke-width="10"/>
+  </g>
+  <g transform="rotate(-8 198 122)">
+    <rect x="124" y="92" width="157" height="89" rx="10" fill="#201e40"/>
+    <rect x="119" y="87" width="157" height="89" rx="10" fill="#383653"/>
+    <g id="clap"><path d="M119 87h157v22H119Z" fill="#fff"/>
+    <path fill="#201e40" stroke="none" d="m119 88 18 20h25l-18-20zm45 0 18 20h25l-18-20zm45 0 18 20h25l-18-20zm45 0 21 20V88Z"/></g>
+    <use href="#clap" transform="rotate(-18 119 87) translate(0 -22)"/>
+    <circle cx="130" cy="97" r="5" fill="#ffdb58"/>
+    <path fill="#ffda55" d="M186 121v42l34-21Z"/>
+  </g>
+  <use href="#spark" x="86" y="146" fill="#fff"/><use href="#spark" x="391" y="110" fill="#ffef5b"/>
+  <use href="#rays" x="88" y="84"/><path d="M314 154q7-14 17-4 14-5 16 9 11 8-2 15-11 8-19 1-20 1-12-21Z" fill="#fff7df"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 210" fill="none" stroke="#201E40" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#c9b8ff" stroke="none" d="M0 0h440v210H0z"/>
+  <defs>
+    <path id="spark" d="M0-14Q2-2 12 0 2 2 0 14-2 2-12 0-2-2 0-14Z"/>
+    <path id="rays" d="M0 0l-9-12M-7 7l-16-4m17 13-13 5"/>
+  </defs>
+  <use href="#spark" x="113" y="76" fill="#ffdb56"/><use href="#spark" x="328" y="138" fill="#fff"/>
+  <g transform="rotate(-8 220 105)"><rect x="158" y="39" width="130" height="140" rx="24" fill="#201e40"/>
+  <rect x="151" y="31" width="130" height="140" rx="24" fill="#fff"/>
+  <path d="M192 83q0-24 24-24c32 0 32 33 14 41q-14 6-14 17m0 22v1" stroke="#663bf5" stroke-width="14"/></g>
+</svg>

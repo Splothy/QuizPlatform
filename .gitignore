@@ -4,3 +4,9 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 .idea/
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+!frontend/.env.example
+frontend/*.tsbuildinfo
+frontend/.vercel/

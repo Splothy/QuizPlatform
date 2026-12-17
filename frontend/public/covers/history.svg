@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 210" fill="none" stroke="#201E40" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#ffdb83" stroke="none" d="M0 0h440v210H0z"/>
+  <defs>
+    <path id="spark" d="M0-14Q2-2 12 0 2 2 0 14-2 2-12 0-2-2 0-14Z"/>
+    <path id="rays" d="M0 0l-9-12M-7 7l-16-4m17 13-13 5"/>
+  </defs>
+  <circle cx="221" cy="111" r="94" stroke="none" fill="#ffc15b"/>
+  <path d="M0 136h440M0 146h440M0 156h440" stroke="#e8a54f" stroke-width="2"/>
+  <path fill="#fff9eb" d="M96 101q-18 0-17-11t17-10q12-23 28-3 14-2 14 12 18 2 13 12Zm192-34q0-10 14-10 9-16 24-6 22-5 19 10 15-3 19 6Z"/>
+  <g fill="#fff3d7">
+    <path fill="#201e40" d="M136 182v-20h13V81h-17v-9l92-43 92 43v10h-16v80h12v20Z"/>
+    <path d="M142 76h152v87H142Z" fill="#eb9264"/>
+    <g id="column">
+      <path d="M148 89h24l2 68h-28Z"/>
+      <path d="M155 103v42m10-42v42" stroke="#e2aa70"/>
+      <rect x="143" y="83" width="34" height="12" rx="3"/><rect x="143" y="151" width="34" height="12" rx="3"/>
+    </g>
+    <use href="#column" x="40"/><use href="#column" x="80"/><use href="#column" x="120"/>
+    <path d="M126 69 220 23l94 46v9H126Z"/>
+    <path d="m156 62 64-30 64 30Z" fill="#f6b276"/>
+    <circle cx="220" cy="50" r="6" fill="#ffde5f"/>
+    <path d="M137 78h166v10H137Z"/>
+    <rect x="135" y="161" width="170" height="10" rx="2"/><rect x="123" y="171" width="194" height="11" rx="2"/>
+  </g>
+  <path d="M99 183h240M79 183h7m264 0h12"/>
+  <use href="#spark" x="96" y="132" fill="#fff"/><use href="#spark" x="355" y="103" fill="#fff"/>
+  <use href="#rays" x="136" y="53"/>
+  <path d="M315 31q9-12 17-3 4-10 14-9"/>
+</svg>

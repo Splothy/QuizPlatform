@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 210" fill="none" stroke="#201E40" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#929fff" stroke="none" d="M0 0h440v210H0z"/>
+  <defs>
+    <path id="spark" d="M0-14Q2-2 12 0 2 2 0 14-2 2-12 0-2-2 0-14Z"/>
+    <path id="rays" d="M0 0l-9-12M-7 7l-16-4m17 13-13 5"/>
+  </defs>
+  <path stroke="#7986f2" stroke-width="2" d="M-20 160Q246 198 421 3M-20 180Q246 218 457-13M38 222Q248 223 470 42"/>
+  <g transform="rotate(-22 220 108)">
+    <ellipse cx="220" cy="112" rx="137" ry="32" fill="#201e40"/>
+    <ellipse cx="220" cy="108" rx="137" ry="32" fill="#fff9de"/>
+    <ellipse cx="220" cy="106" rx="112" ry="19" fill="#7173d7"/>
+    <circle cx="220" cy="108" r="72" fill="#ffb252"/>
+    <clipPath id="planet"><circle cx="220" cy="108" r="70.5"/></clipPath>
+    <g clip-path="url(#planet)" stroke="none">
+      <path fill="#ffe27b" d="M132 65Q219 98 306 69V51Q220 76 132 48ZM132 92Q219 125 306 96V88Q220 113 132 81ZM137 140Q218 169 306 139V126H139Z"/>
+      <path fill="#fa7953" d="M134 77Q215 106 302 80V70Q218 98 134 67ZM241 43q67 82-30 135l66 4 37-111Z"/>
+      <path fill="#fff3a4" d="M170 52q38-29 84-7-47 10-84 7"/>
+    </g>
+    <path d="M149 98C42 133 392 133 291 98l5-15q63 7 61 25c0 43-274 43-274 0q-1-15 60-25Z" fill="#fff9de" stroke="none"/>
+    <path d="M149 98C42 133 392 133 291 98M111 89q-28 8-28 19c0 43 274 43 274 0q0-12-29-19"/>
+    <path d="M93 110q14 23 135 22" stroke="#f8b958"/>
+  </g>
+  <g fill="#ffe96c"><use href="#spark" x="141" y="59"/><use href="#spark" x="336" y="154"/>
+  <path d="m354 22 4 11 12 2-10 7 2 12-10-7-10 6 3-12-9-8 12-1Z"/></g>
+  <use href="#spark" x="61" y="128" fill="white"/>
+  <circle cx="115" cy="100" r="9" fill="#ff7992"/>
+  <path d="M98 96q-11 18 14 22" stroke="#fff"/>
+  <path stroke="#fff" stroke-width="5" d="M44 85h.1M311 32h.1M96 177h.1M159 179h.1M384 85h.1M198 18h.1M397 137h.1"/>
+  <path d="m374 118 20-13m-15 20 10-6M97 61l12 3m-17 4 9 4"/>
+</svg>
