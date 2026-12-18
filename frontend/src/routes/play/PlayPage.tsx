@@ -11,6 +11,7 @@ export default function PlayPage() {
 
   return (
     <div className="game">
+      <title>{`Проходження · ${quiz.title} · QuizPlatform`}</title>
       <Link className="back-link" to="..">
         <Icon name="back" />
         {quiz.title}

@@ -6,6 +6,7 @@ type Props = { error: unknown; onRetry: () => void }
 export default function RequestError({ error, onRetry }: Props) {
   return (
     <section className="empty">
+      <title>Не вдалося завантажити дані · QuizPlatform</title>
       <h1>Не вдалося завантажити дані</h1>
       <p role="alert">
         {error instanceof HttpError

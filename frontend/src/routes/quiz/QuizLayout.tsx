@@ -13,6 +13,7 @@ export default function QuizLayout() {
   if (request.isPending)
     return (
       <p className="empty" role="status">
+        <title>Завантаження квізу · QuizPlatform</title>
         Завантаження квізу…
       </p>
     )

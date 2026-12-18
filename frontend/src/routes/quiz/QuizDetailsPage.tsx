@@ -19,6 +19,7 @@ export default function QuizDetailsPage() {
 
   return (
     <>
+      <title>{`${quiz.title} · QuizPlatform`}</title>
       <Link to="/" className="back-link">
         <Icon name="back" />
         До каталогу

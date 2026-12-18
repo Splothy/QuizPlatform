@@ -4,6 +4,8 @@
 
 **[Відкрити каталог квізів на Vercel](https://quiz-platform-lemon-kappa.vercel.app/)**
 
+Після простою перший запит до API може тривати до хвилини, поки Render запускає сервер.
+
 ## Демонстраційні квізи
 
 У кожному квізі п’ять запитань. Відкрий квіз і натисни «Почати квіз».
@@ -64,7 +66,7 @@ npm run dev -- --host 127.0.0.1 --strictPort
 
 ### Перевірки рівня A
 
-У `frontend/` виконай `npm test`. [11 тестів](frontend/tests/) використовують Vitest, jsdom, React Testing Library, user-event, jest-dom і MSW. Кожен тест запускає окремий роутер у пам’яті, QueryClient та відповідний екран. MSW перехоплює HTTP-запити, тому сервер і БД для тестів не потрібні.
+У `frontend/` виконай `npm test`. [12 тестів](frontend/tests/) використовують Vitest, jsdom, React Testing Library, user-event, jest-dom і MSW. Кожен тест запускає окремий роутер у пам’яті, QueryClient та відповідний екран. MSW перехоплює HTTP-запити, тому сервер і БД для тестів не потрібні.
 
 - [Каталог](frontend/tests/catalog.test.tsx) — асинхронне завантаження, фільтри, порожній список, помилка й повтор, некоректна відповідь, зміна ID.
 - [Форма](frontend/tests/createQuiz.test.tsx) — валідація без POST, конфлікт назви, захист від подвійного надсилання й оновлення кешу.
@@ -90,7 +92,7 @@ flowchart TD
     QuizOutlet --> PlayPage
     QuizOutlet --> ResultPage
     PlayPage --> QuizGame
-    QuizGame --> QuizProgress
+    PlayPage --> QuizProgress
     QuizGame --> QuizTimer
     QuizGame --> QuestionView
     QuestionView --> Icon
@@ -109,6 +111,8 @@ flowchart TD
     QuizDetailsPage --> Icon
     QuizMetadata --> Icon
 ```
+
+`PlayPage` створює `<QuizProgress />` і передає його в `QuizGame` через пропс `progress`.
 
 ### Потік даних на рівні A
 
@@ -148,7 +152,7 @@ flowchart TD
 
 ### Перевірка доступності
 
-У локальному Chrome виконано автоматичну перевірку **axe-core 4.14.1**. Після виправлень у перевірених станах виявлено 0 порушень. Окрему перевірку розширенням axe DevTools ще потрібно провести.
+У локальному Chrome виконано автоматичну перевірку **axe-core 4.14.1**. Після виправлень у перевірених станах виявлено 0 порушень.
 
 | Маршрут | Перевірені стани |
 | --- | --- |

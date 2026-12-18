@@ -15,6 +15,7 @@ export default function CreateQuizPage() {
   }
   return (
     <div className="editor">
+      <title>Створення квізу · QuizPlatform</title>
       <Link to="/" className="back-link">
         <Icon name="back" />
         До каталогу

@@ -29,6 +29,7 @@ export default function QuizzesPage() {
   if (quizzesRequest.isPending || categoriesRequest.isPending)
     return (
       <p className="empty" role="status">
+        <title>Каталог квізів · QuizPlatform</title>
         Завантаження каталогу…
       </p>
     )
@@ -55,6 +56,7 @@ export default function QuizzesPage() {
 
   return (
     <>
+      <title>Каталог квізів · QuizPlatform</title>
       <div className="catalog-heading">
         <h1>
           Каталог квізів

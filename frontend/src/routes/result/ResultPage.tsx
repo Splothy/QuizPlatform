@@ -19,6 +19,7 @@ export default function ResultPage() {
 
   return (
     <section className="panel result">
+      <title>{`Результат · ${quiz.title} · QuizPlatform`}</title>
       <Icon name="trophy" />
       <h1
         tabIndex={-1}

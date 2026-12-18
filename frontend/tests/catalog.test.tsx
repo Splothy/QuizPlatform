@@ -15,6 +15,7 @@ test('каталог показує завантаження, потім філ�
   )
   renderApp()
   expect(screen.getByText('Завантаження каталогу…')).toBeVisible()
+  expect(document.title).toBe('Каталог квізів · QuizPlatform')
   expect(await screen.findByText('Основи React')).toBeVisible()
   expect(screen.getByText('Столиці Європи')).toBeVisible()
   await user.type(screen.getByRole('searchbox'), 'react')
@@ -66,6 +67,7 @@ test('при зміні ID сторінка не показує деталі п�
   )
   const { router } = renderApp('/quizzes/react')
   await screen.findByRole('heading', { name: 'Основи React' })
+  expect(document.title).toBe('Основи React · QuizPlatform')
   await act(async () => {
     await router.navigate('/quizzes/europe')
   })
@@ -73,4 +75,17 @@ test('при зміні ID сторінка не показує деталі п�
   expect(
     await screen.findByRole('heading', { name: 'Столиці Європи' }),
   ).toBeVisible()
+  expect(document.title).toBe('Столиці Європи · QuizPlatform')
+})
+
+test('заголовок вкладки змінюється після повернення зі сторінки 404', async () => {
+  const user = userEvent.setup()
+  renderApp('/missing')
+  expect(document.title).toBe('Сторінку не знайдено · QuizPlatform')
+  await user.click(
+    screen.getByRole('link', { name: 'Повернутися до каталогу' }),
+  )
+  await screen.findByText('Основи React')
+  expect(document.title).toBe('Каталог квізів · QuizPlatform')
+  expect(document.head.querySelectorAll('title')).toHaveLength(1)
 })

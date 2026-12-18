@@ -27,6 +27,7 @@ test('невалідна форма пояснює помилки біля по�
   renderApp('/quizzes/new')
   await user.click(await screen.findByRole('button', { name: 'Створити квіз' }))
   const title = screen.getByLabelText('Назва квізу')
+  expect(document.title).toBe('Створення квізу · QuizPlatform')
   expect(title).toHaveAttribute('aria-invalid', 'true')
   expect(title).toHaveAccessibleDescription('Введіть щонайменше 3 символи.')
   expect(screen.getByLabelText('Текст питання')).toHaveAccessibleDescription(
