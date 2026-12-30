@@ -1,0 +1,13 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/category-writes/:path*",
+      "destination": "https://quizplatform-api-6jg2.onrender.com/categories/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://quizplatform-api-6jg2.onrender.com/api/:path*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

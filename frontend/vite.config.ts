@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
+import vercel from './vercel.json' with { type: 'json' }
 
 function developmentHttps() {
   const directory = mkdtempSync(join(tmpdir(), 'quiboo-https-'))
@@ -44,9 +45,13 @@ function developmentHttps() {
 export default defineConfig(({ mode, command }) => {
   const serve = command === 'serve' && mode !== 'test'
   const env = loadEnv(mode, process.cwd(), 'API_')
-  const legacyOrigin =
-    command === 'build' && process.env.VITE_API_URL?.replace(/\/$/, '')
-  const target = env.API_ORIGIN || legacyOrigin || 'https://localhost:7015'
+  // On Vercel the live socket must use the same backend as the HTTP proxy.
+  const proxy = vercel.rewrites.find((rule) => rule.source === '/api/:path*')
+  if (!proxy) throw new Error('У vercel.json відсутній маршрут /api/:path*.')
+  const target =
+    command === 'build' && (process.env.VERCEL || !env.API_ORIGIN)
+      ? new URL(proxy.destination).origin
+      : env.API_ORIGIN || 'https://localhost:7015'
   const api = new URL(target)
   if (api.protocol !== 'https:' || api.origin !== target)
     throw new Error('API_ORIGIN має бути HTTPS-адресою без шляху.')

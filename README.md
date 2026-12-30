@@ -10,7 +10,7 @@
 
 1. Зроби резервну копію PostgreSQL. Під час запуску API застосовує міграції. Квізи навчальної версії стануть приватними чернетками SuperAdmin.
 2. Для Docker-сервісу задай `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection`, `DataProtection__Certificate`, `DataProtection__Password` та `Cors__AllowedOrigins__0` з точною адресою сайту на Vercel. Збережи сертифікат і пароль для наступних запусків. Для перевірки готовності використовуй `/health/ready`.
-3. У Vercel задай корінь `frontend` і `API_ORIGIN` з адресою Render. Запити до `/api` проходять через Vercel. SignalR підключається напряму до `/hubs/live`.
+3. У Vercel задай корінь `frontend`. Запити до `/api` проходять через Vercel. SignalR підключається напряму до `/hubs/live` на тому самому сервері Render.
 4. Для активації власника, реєстрації поштою і входу через Google див. [налаштування акаунтів](src/Api/ACCOUNTS.md). Для постійного зберігання зображень налаштуй [R2](src/Api/EDITOR.md). Файлова система Render Free тимчасова.
 
 ## Локальний запуск фронтенду
@@ -27,7 +27,7 @@ npm run dev -- --strictPort
 
 Публічний каталог показує опубліковані квізи. У новій базі він може бути порожнім. Створення квізів потребує входу.
 
-Для [конфігурації Vercel](https://vercel.com/docs/project-configuration/vercel-ts) кореневою папкою є `frontend`. До розгортання задай `API_ORIGIN` як HTTPS-адресу сумісного бекенду без шляху й кінцевого слеша. [Правило для API](frontend/vercel.ts) стоїть перед маршрутом SPA. Якщо `API_ORIGIN` відсутня, збірка використовує наявну змінну `VITE_API_URL`. Налаштування проксі й cookie описані в [контрактах API](src/Api/API.md).
+У [конфігурації Vercel](frontend/vercel.json) правила для API стоять перед маршрутом SPA. При зміні адреси Render онови обидва зовнішні маршрути. Для SignalR збірка на Vercel бере адресу з правила `/api/:path*`. Налаштування проксі й cookie описані в [контрактах API](src/Api/API.md).
 
 Для статистики відвідувань увімкни [Web Analytics](https://vercel.com/docs/analytics/quickstart) у проєкті Vercel до розгортання. Збірка перевіряє системну змінну `VERCEL_ENV=production`. У локальній розробці й попередньому перегляді відстеження вимкнено. Навіть у production скрипт завантажується лише після згоди на одній із чотирьох сторінок (`/`, `/privacy`, `/cookies`, `/terms`). Внутрішні графіки в `/admin/analytics` використовують агреговані дані ігор із власного API.
 
