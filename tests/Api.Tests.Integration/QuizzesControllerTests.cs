@@ -117,8 +117,9 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
 
         using var deleted = await Client.DeleteAsync(path);
         deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await DbContext.Questions.AnyAsync()).Should().BeFalse();
-        (await DbContext.Answers.AnyAsync()).Should().BeFalse();
+        (await Client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await DbContext.Questions.AnyAsync()).Should().BeTrue();
+        (await DbContext.Answers.AnyAsync()).Should().BeTrue();
     }
 
     public static TheoryData<CreateQuestionInput[], string> InvalidQuestions()
@@ -289,7 +290,7 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
     }
 
     [Fact]
-    public async Task DeleteQuizRemovesImageRowsAndCategoryLinks()
+    public async Task TrashKeepsImageRowsAndCategoryLinksForRestoration()
     {
         // Arrange
         var quiz = QuizzesTestData.Create(
@@ -304,9 +305,9 @@ public sealed class QuizzesControllerTests(IntegrationTestWebFactory factory) : 
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await DbContext.Quizzes.AnyAsync(item => item.Id == quiz.Id)).Should().BeFalse();
-        (await DbContext.QuizCategories.AnyAsync(link => link.QuizId == quiz.Id)).Should().BeFalse();
-        (await DbContext.QuizImages.AnyAsync(item => item.QuizId == quiz.Id)).Should().BeFalse();
+        (await DbContext.Quizzes.AnyAsync(item => item.Id == quiz.Id && item.DeletedAt != null)).Should().BeTrue();
+        (await DbContext.QuizCategories.AnyAsync(link => link.QuizId == quiz.Id)).Should().BeTrue();
+        (await DbContext.QuizImages.AnyAsync(item => item.QuizId == quiz.Id)).Should().BeTrue();
     }
 
     [Fact]

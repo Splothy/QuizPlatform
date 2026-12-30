@@ -17,10 +17,375 @@ namespace Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.HasSequence("finish_order");
+
+            modelBuilder.Entity("Domain.Administration.AuditEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Details")
+                        .HasColumnType("text")
+                        .HasColumnName("details");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_entries");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_audit_entries_created_at");
+
+                    b.HasIndex("TargetId")
+                        .HasDatabaseName("ix_audit_entries_target_id");
+
+                    b.HasIndex("ActorId", "CreatedAt")
+                        .HasDatabaseName("ix_audit_entries_actor_id_created_at");
+
+                    b.ToTable("audit_entries", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Administration.AvatarItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AssetKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("asset_key");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_avatar_items");
+
+                    b.HasIndex("AssetKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_avatar_items_asset_key");
+
+                    b.ToTable("avatar_items", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("64eae525-d811-4454-9c39-f3e6d3500b00"),
+                            AssetKey = "player",
+                            Enabled = true,
+                            Kind = "character",
+                            Name = "Гравець"
+                        },
+                        new
+                        {
+                            Id = new Guid("64eae525-d811-4454-9c39-f3e6d3500b01"),
+                            AssetKey = "cap",
+                            Enabled = true,
+                            Kind = "clothing",
+                            Name = "Кепка"
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Administration.CategoryProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_category_proposals");
+
+                    b.HasIndex("AuthorId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_category_proposals_author_id_normalized_name")
+                        .HasFilter("status = 'Pending'");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_category_proposals_status_created_at");
+
+                    b.ToTable("category_proposals", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Administration.PlatformSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<int>("ConcurrentGames")
+                        .HasColumnType("integer")
+                        .HasColumnName("concurrent_games");
+
+                    b.Property<int>("DetailRetentionDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("detail_retention_days");
+
+                    b.Property<int>("InvitationDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("invitation_days");
+
+                    b.Property<int>("LockoutMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("lockout_minutes");
+
+                    b.Property<int>("LoginAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("login_attempts");
+
+                    b.Property<bool>("Maintenance")
+                        .HasColumnType("boolean")
+                        .HasColumnName("maintenance");
+
+                    b.Property<int>("MaxAdminPlayers")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_admin_players");
+
+                    b.Property<int>("MaxAdminQuestions")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_admin_questions");
+
+                    b.Property<int>("MaxAdminQuizzes")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_admin_quizzes");
+
+                    b.Property<int>("MaxAdminStorageMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_admin_storage_mb");
+
+                    b.Property<int>("PlayerLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_limit");
+
+                    b.Property<int>("QuestionLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("question_limit");
+
+                    b.Property<int>("QuizLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("quiz_limit");
+
+                    b.Property<bool>("RegistrationEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("registration_enabled");
+
+                    b.Property<int>("StorageMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("storage_mb");
+
+                    b.HasKey("Id")
+                        .HasName("pk_platform_settings");
+
+                    b.ToTable("platform_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_single_settings", "id = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ConcurrentGames = 5,
+                            DetailRetentionDays = 30,
+                            InvitationDays = 30,
+                            LockoutMinutes = 15,
+                            LoginAttempts = 5,
+                            Maintenance = false,
+                            MaxAdminPlayers = 100,
+                            MaxAdminQuestions = 100,
+                            MaxAdminQuizzes = 20,
+                            MaxAdminStorageMb = 50,
+                            PlayerLimit = 50,
+                            QuestionLimit = 50,
+                            QuizLimit = 5,
+                            RegistrationEnabled = true,
+                            StorageMb = 10
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Administration.Report", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("text")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Decision")
+                        .HasColumnType("text")
+                        .HasColumnName("decision");
+
+                    b.Property<Guid?>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reports");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_reports_author_id");
+
+                    b.HasIndex("ClosedAt", "CreatedAt")
+                        .HasDatabaseName("ix_reports_closed_at_created_at");
+
+                    b.HasIndex("QuizId", "AuthorId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reports_quiz_id_author_id")
+                        .HasFilter("closed_at IS NULL");
+
+                    b.HasIndex("UserId", "AuthorId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reports_user_id_author_id")
+                        .HasFilter("closed_at IS NULL");
+
+                    b.ToTable("reports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_report_target", "(quiz_id IS NULL) <> (user_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Administration.UserNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("message");
+
+                    b.Property<Guid?>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notices");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_notices_expires_at");
+
+                    b.HasIndex("QuizId")
+                        .HasDatabaseName("ix_notices_quiz_id");
+
+                    b.HasIndex("AccountId", "CreatedAt")
+                        .HasDatabaseName("ix_notices_account_id_created_at");
+
+                    b.ToTable("notices", (string)null);
+                });
 
             modelBuilder.Entity("Domain.Categories.Category", b =>
                 {
@@ -80,6 +445,972 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("answers", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Quizzes.Editor.MediaAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeleteLeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delete_lease_until");
+
+                    b.Property<bool>("Deleting")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deleting");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hash");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("object_key");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTime?>("UnusedSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unused_since");
+
+                    b.Property<bool>("Uploading")
+                        .HasColumnType("boolean")
+                        .HasColumnName("uploading");
+
+                    b.HasKey("Id")
+                        .HasName("pk_media_assets");
+
+                    b.HasIndex("ObjectKey")
+                        .HasDatabaseName("ix_media_assets_object_key");
+
+                    b.HasIndex("UnusedSince")
+                        .HasDatabaseName("ix_media_assets_unused_since");
+
+                    b.HasIndex("OwnerId", "Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_media_assets_owner_id_hash");
+
+                    b.ToTable("media_assets", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.MediaLink", b =>
+                {
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.HasKey("QuizId", "DocumentId", "AssetId")
+                        .HasName("pk_media_links");
+
+                    b.HasIndex("AssetId")
+                        .HasDatabaseName("ix_media_links_asset_id");
+
+                    b.ToTable("media_links", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.QuizBookmark", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.HasKey("AccountId", "QuizId")
+                        .HasName("pk_quiz_bookmarks");
+
+                    b.HasIndex("QuizId")
+                        .HasDatabaseName("ix_quiz_bookmarks_quiz_id");
+
+                    b.ToTable("quiz_bookmarks", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.QuizVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AllowCopy")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_copy");
+
+                    b.PrimitiveCollection<Guid[]>("CategoryIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("category_ids");
+
+                    b.Property<Guid?>("CoverId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cover_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<long?>("DurationSeconds")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duration_seconds");
+
+                    b.Property<long>("MaxPoints")
+                        .HasColumnType("bigint")
+                        .HasColumnName("max_points");
+
+                    b.Property<string>("Payload")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<int>("QuestionCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("question_count");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<bool>("Retained")
+                        .HasColumnType("boolean")
+                        .HasColumnName("retained");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<int>("Variant")
+                        .HasColumnType("integer")
+                        .HasColumnName("variant");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("visibility");
+
+                    b.HasKey("Id")
+                        .HasName("pk_quiz_versions");
+
+                    b.HasIndex("CategoryIds")
+                        .HasDatabaseName("ix_quiz_versions_category_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("CategoryIds"), "gin");
+
+                    b.HasIndex("PublishedAt")
+                        .HasDatabaseName("ix_quiz_versions_published_at")
+                        .HasFilter("retained");
+
+                    b.HasIndex("QuizId", "PublishedAt")
+                        .HasDatabaseName("ix_quiz_versions_quiz_id_published_at");
+
+                    b.ToTable("quiz_versions", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.QuizWorkspace", b =>
+                {
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<string>("DisplayTitle")
+                        .HasColumnType("text")
+                        .HasColumnName("display_title");
+
+                    b.Property<string>("Draft")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("draft");
+
+                    b.Property<bool>("NeedsModeration")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_moderation");
+
+                    b.Property<Guid?>("PublishedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_id");
+
+                    b.Property<int>("QuestionCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("question_count");
+
+                    b.Property<string>("QuestionTypes")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("question_types");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("SourceAuthor")
+                        .HasColumnType("text")
+                        .HasColumnName("source_author");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceTitle")
+                        .HasColumnType("text")
+                        .HasColumnName("source_title");
+
+                    b.HasKey("QuizId")
+                        .HasName("pk_quiz_workspaces");
+
+                    b.HasIndex("PublishedId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_quiz_workspaces_published_id");
+
+                    b.HasIndex("SourceId")
+                        .HasDatabaseName("ix_quiz_workspaces_source_id");
+
+                    b.ToTable("quiz_workspaces", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.StorageUsage", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Reads")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reads");
+
+                    b.Property<long>("Writes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("writes");
+
+                    b.HasKey("Id")
+                        .HasName("pk_storage_usage");
+
+                    b.ToTable("storage_usage", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Live.LiveRoom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<DateTime?>("Deadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deadline");
+
+                    b.Property<DateTime?>("EmptySince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("empty_since");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("HostConnection")
+                        .HasColumnType("text")
+                        .HasColumnName("host_connection");
+
+                    b.Property<Guid>("HostDevice")
+                        .HasColumnType("uuid")
+                        .HasColumnName("host_device");
+
+                    b.Property<Guid>("HostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("host_id");
+
+                    b.Property<DateTime?>("HostLeft")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("host_left");
+
+                    b.Property<bool>("Individual")
+                        .HasColumnType("boolean")
+                        .HasColumnName("individual");
+
+                    b.Property<bool>("LateJoin")
+                        .HasColumnType("boolean")
+                        .HasColumnName("late_join");
+
+                    b.Property<string>("Layout")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("layout");
+
+                    b.Property<DateTime?>("NextCheck")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_check");
+
+                    b.Property<DateTime?>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paused_at");
+
+                    b.Property<int>("Phase")
+                        .HasColumnType("integer")
+                        .HasColumnName("phase");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<bool>("TopFive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("top_five");
+
+                    b.HasKey("Id")
+                        .HasName("pk_live_rooms");
+
+                    b.HasIndex("EndedAt")
+                        .HasDatabaseName("ix_live_rooms_ended_at")
+                        .HasFilter("ended_at IS NOT NULL");
+
+                    b.HasIndex("HostId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_live_rooms_host_id")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.HasIndex("NextCheck")
+                        .HasDatabaseName("ix_live_rooms_next_check")
+                        .HasFilter("next_check IS NOT NULL");
+
+                    b.ToTable("live_rooms", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Live.LiveSeat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attempt_id");
+
+                    b.PrimitiveCollection<string[]>("Avatar")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("avatar");
+
+                    b.Property<bool>("Blocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("blocked");
+
+                    b.Property<bool>("Confirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("confirmed");
+
+                    b.Property<string>("Connection")
+                        .HasColumnType("text")
+                        .HasColumnName("connection");
+
+                    b.Property<int>("Correct")
+                        .HasColumnType("integer")
+                        .HasColumnName("correct");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<bool>("Excluded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("excluded");
+
+                    b.Property<int>("FirstQuestion")
+                        .HasColumnType("integer")
+                        .HasColumnName("first_question");
+
+                    b.Property<bool>("Guest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("guest");
+
+                    b.Property<bool>("HasConnected")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_connected");
+
+                    b.Property<string>("History")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("history");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<DateTime?>("LeftAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("left_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Pending")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("pending");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<long>("Points")
+                        .HasColumnType("bigint")
+                        .HasColumnName("points");
+
+                    b.Property<string>("PrivateName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("private_name");
+
+                    b.Property<DateTime>("ReachedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reached_at");
+
+                    b.Property<bool>("Removed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("removed");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("TimedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("timed_count");
+
+                    b.Property<long>("TimedMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("timed_ms");
+
+                    b.Property<int>("Wrong")
+                        .HasColumnType("integer")
+                        .HasColumnName("wrong");
+
+                    b.HasKey("Id")
+                        .HasName("pk_live_seats");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_live_seats_player_id");
+
+                    b.HasIndex("RunId", "PlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_live_seats_run_id_player_id");
+
+                    b.ToTable("live_seats", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Attempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Correct")
+                        .HasColumnType("integer")
+                        .HasColumnName("correct");
+
+                    b.Property<DateTime?>("Deadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deadline");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<long>("Epoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("epoch");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<DateTime>("LastSeen")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen");
+
+                    b.Property<DateTime?>("NextCheck")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_check");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("participant_id");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<long>("Points")
+                        .HasColumnType("bigint")
+                        .HasColumnName("points");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<DateTime>("QuestionStart")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("question_start");
+
+                    b.Property<bool>("Repeat")
+                        .HasColumnType("boolean")
+                        .HasColumnName("repeat");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Rules")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<Guid>("Scope")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scope");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("state");
+
+                    b.Property<bool>("Summarized")
+                        .HasColumnType("boolean")
+                        .HasColumnName("summarized");
+
+                    b.Property<Guid>("TabId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tab_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attempts");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_attempts_expires_at")
+                        .HasFilter("expires_at IS NOT NULL");
+
+                    b.HasIndex("NextCheck")
+                        .HasDatabaseName("ix_attempts_next_check")
+                        .HasFilter("next_check IS NOT NULL");
+
+                    b.HasIndex("ParticipantId")
+                        .HasDatabaseName("ix_attempts_participant_id");
+
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("ix_attempts_run_id");
+
+                    b.HasIndex("ExpiresAt", "Id")
+                        .HasDatabaseName("ix_attempts_expires_at_id")
+                        .HasFilter("NOT summarized AND finished_at IS NOT NULL AND expires_at IS NOT NULL");
+
+                    b.HasIndex("Scope", "PlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attempts_scope_player_id")
+                        .HasFilter("finished_at IS NULL");
+
+                    b.HasIndex("StartedAt", "Id")
+                        .HasDatabaseName("ix_attempts_started_at_id")
+                        .HasFilter("NOT summarized");
+
+                    b.HasIndex("Scope", "PlayerId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attempts_scope_player_id_request_id");
+
+                    b.ToTable("attempts", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Participant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<DateOnly[]>("ActiveDays")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("date[]")
+                        .HasColumnName("active_days")
+                        .HasDefaultValueSql("'{}'::date[]");
+
+                    b.Property<DateTime?>("BestAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("best_at");
+
+                    b.Property<int>("Completed")
+                        .HasColumnType("integer")
+                        .HasColumnName("completed");
+
+                    b.Property<int>("Correct")
+                        .HasColumnType("integer")
+                        .HasColumnName("correct");
+
+                    b.Property<long>("DurationTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duration_ticks");
+
+                    b.Property<int>("Extra")
+                        .HasColumnType("integer")
+                        .HasColumnName("extra");
+
+                    b.Property<long>("FinishOrder")
+                        .HasColumnType("bigint")
+                        .HasColumnName("finish_order");
+
+                    b.Property<int>("Graded")
+                        .HasColumnType("integer")
+                        .HasColumnName("graded");
+
+                    b.Property<bool>("Guest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("guest");
+
+                    b.Property<DateTime?>("LastCompletion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_completion");
+
+                    b.Property<Guid?>("LateAttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("late_attempt_id");
+
+                    b.Property<DateTime?>("LateFinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("late_finished_at");
+
+                    b.Property<long?>("LatePoints")
+                        .HasColumnType("bigint")
+                        .HasColumnName("late_points");
+
+                    b.Property<long?>("LiveAverageMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("live_average_ms");
+
+                    b.Property<int?>("LivePlace")
+                        .HasColumnType("integer")
+                        .HasColumnName("live_place");
+
+                    b.Property<int?>("LiveWrong")
+                        .HasColumnType("integer")
+                        .HasColumnName("live_wrong");
+
+                    b.Property<long>("Maximum")
+                        .HasColumnType("bigint")
+                        .HasColumnName("maximum");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<long>("Points")
+                        .HasColumnType("bigint")
+                        .HasColumnName("points");
+
+                    b.Property<string>("PrivateName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("private_name");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<Guid>("Scope")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scope");
+
+                    b.Property<int>("Started")
+                        .HasColumnType("integer")
+                        .HasColumnName("started");
+
+                    b.Property<long>("TotalPoints")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_points");
+
+                    b.Property<int>("Variant")
+                        .HasColumnType("integer")
+                        .HasColumnName("variant");
+
+                    b.HasKey("Id")
+                        .HasName("pk_participants");
+
+                    b.HasIndex("ActiveDays")
+                        .HasDatabaseName("ix_participants_active_days");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ActiveDays"), "gin");
+
+                    b.HasIndex("LateAttemptId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_participants_late_attempt_id")
+                        .HasFilter("late_attempt_id IS NOT NULL");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_participants_player_id");
+
+                    b.HasIndex("QuizId", "LastCompletion")
+                        .HasDatabaseName("ix_participants_quiz_id_last_completion");
+
+                    b.HasIndex("Scope", "PlayerId", "Variant")
+                        .IsUnique()
+                        .HasDatabaseName("ix_participants_scope_player_id_variant");
+
+                    b.ToTable("participants", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Participation", b =>
+                {
+                    b.Property<Guid>("PollId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("poll_id");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.HasKey("PollId", "PlayerId")
+                        .HasName("pk_participations");
+
+                    b.ToTable("participations", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.PlayRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("Audience")
+                        .HasColumnType("integer")
+                        .HasColumnName("audience");
+
+                    b.Property<bool?>("Cancelled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cancelled");
+
+                    b.Property<bool>("Catalog")
+                        .HasColumnType("boolean")
+                        .HasColumnName("catalog");
+
+                    b.Property<DateTime?>("ClosesAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closes_at");
+
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DetailsUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("details_until");
+
+                    b.Property<int?>("HostLosses")
+                        .HasColumnType("integer")
+                        .HasColumnName("host_losses");
+
+                    b.Property<Guid?>("Key")
+                        .HasColumnType("uuid")
+                        .HasColumnName("key");
+
+                    b.Property<bool>("Live")
+                        .HasColumnType("boolean")
+                        .HasColumnName("live");
+
+                    b.Property<DateTime?>("LiveStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("live_started_at");
+
+                    b.Property<int?>("PeakPlayers")
+                        .HasColumnType("integer")
+                        .HasColumnName("peak_players");
+
+                    b.PrimitiveCollection<Guid[]>("Polls")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("polls");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<int?>("Reconnects")
+                        .HasColumnType("integer")
+                        .HasColumnName("reconnects");
+
+                    b.Property<int>("RetentionDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("retention_days");
+
+                    b.Property<string>("Rules")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rules");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_play_runs");
+
+                    b.HasIndex("ClosesAt")
+                        .HasDatabaseName("ix_play_runs_closes_at");
+
+                    b.HasIndex("Code")
+                        .HasDatabaseName("ix_play_runs_code");
+
+                    b.HasIndex("DetailsUntil")
+                        .HasDatabaseName("ix_play_runs_details_until")
+                        .HasFilter("live AND details_until IS NOT NULL");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_play_runs_key");
+
+                    b.HasIndex("LiveStartedAt")
+                        .HasDatabaseName("ix_play_runs_live_started_at")
+                        .HasFilter("live_started_at IS NOT NULL");
+
+                    b.HasIndex("QuizId")
+                        .HasDatabaseName("ix_play_runs_quiz_id");
+
+                    b.HasIndex("VersionId")
+                        .HasDatabaseName("ix_play_runs_version_id");
+
+                    b.ToTable("play_runs", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Poll", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Anonymous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("anonymous");
+
+                    b.Property<DateTime?>("ClosesAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closes_at");
+
+                    b.PrimitiveCollection<int[]>("Counts")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("counts");
+
+                    b.PrimitiveCollection<Guid[]>("Options")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("options");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_polls");
+
+                    b.HasIndex("QuizId")
+                        .HasDatabaseName("ix_polls_quiz_id");
+
+                    b.ToTable("polls", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.ReservedCode", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("ReleaseAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("release_at");
+
+                    b.HasKey("Code")
+                        .HasName("pk_reserved_codes");
+
+                    b.HasIndex("ReleaseAt")
+                        .HasDatabaseName("ix_reserved_codes_release_at");
+
+                    b.ToTable("reserved_codes", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Quizzes.Question", b =>
                 {
                     b.Property<Guid>("Id")
@@ -119,11 +1450,39 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("DeletedWithOwner")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deleted_with_owner");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
+
+                    b.Property<bool>("IsBlocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_blocked");
+
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_draft");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateTime?>("ReviewRequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("review_requested_at");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -138,9 +1497,13 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_quizzes");
 
-                    b.HasIndex("Title")
+                    b.HasIndex("DeletedAt")
+                        .HasDatabaseName("ix_quizzes_deleted_at")
+                        .HasFilter("deleted_at IS NOT NULL");
+
+                    b.HasIndex("OwnerId", "Title")
                         .IsUnique()
-                        .HasDatabaseName("ix_quizzes_title");
+                        .HasDatabaseName("ix_quizzes_owner_id_title");
 
                     b.ToTable("quizzes", (string)null);
                 });
@@ -179,6 +1542,10 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("quiz_id");
 
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
                     b.HasKey("Id")
                         .HasName("pk_quiz_images");
 
@@ -186,6 +1553,741 @@ namespace Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_quiz_images_quiz_id");
 
                     b.ToTable("quiz_images", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Identity.Account", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("access_failed_count");
+
+                    b.Property<byte>("Avatar")
+                        .HasColumnType("smallint")
+                        .HasColumnName("avatar");
+
+                    b.Property<bool>("BlockQuizzes")
+                        .HasColumnType("boolean")
+                        .HasColumnName("block_quizzes");
+
+                    b.Property<DateTime?>("BlockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("blocked_until");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("text")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("email");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("email_confirmed");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("first_name");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("last_name");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("lockout_enabled");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lockout_end");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nickname");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("normalized_email");
+
+                    b.Property<string>("NormalizedNickname")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_nickname");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("normalized_user_name");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("text")
+                        .HasColumnName("phone_number");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_number_confirmed");
+
+                    b.Property<int?>("PlayerLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_limit");
+
+                    b.Property<string>("ProfileType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("profile_type");
+
+                    b.Property<int?>("QuestionLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("question_limit");
+
+                    b.Property<int?>("QuizLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("quiz_limit");
+
+                    b.Property<DateTime?>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registered_at");
+
+                    b.Property<string>("RegistrationMethod")
+                        .HasColumnType("text")
+                        .HasColumnName("registration_method");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("text")
+                        .HasColumnName("security_stamp");
+
+                    b.Property<int?>("StorageMb")
+                        .HasColumnType("integer")
+                        .HasColumnName("storage_mb");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("two_factor_enabled");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("user_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_asp_net_users");
+
+                    b.HasIndex("DeletedAt")
+                        .HasDatabaseName("ix_asp_net_users_deleted_at")
+                        .HasFilter("deleted_at IS NOT NULL");
+
+                    b.HasIndex("NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedNickname")
+                        .IsUnique()
+                        .HasDatabaseName("ix_asp_net_users_normalized_nickname");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex");
+
+                    b.HasIndex("RegisteredAt")
+                        .HasDatabaseName("ix_asp_net_users_registered_at")
+                        .HasFilter("registered_at IS NOT NULL");
+
+                    b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Identity.AccountSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<bool>("Pending")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pending");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("security_stamp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sessions");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_sessions_account_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_sessions_expires_at");
+
+                    b.ToTable("sessions", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Identity.EmailChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("ContinuationHash")
+                        .HasColumnType("text")
+                        .HasColumnName("continuation_hash");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("integer")
+                        .HasColumnName("failures");
+
+                    b.Property<string>("FirstName")
+                        .HasColumnType("text")
+                        .HasColumnName("first_name");
+
+                    b.Property<string>("LastName")
+                        .HasColumnType("text")
+                        .HasColumnName("last_name");
+
+                    b.Property<string>("Nickname")
+                        .HasColumnType("text")
+                        .HasColumnName("nickname");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("normalized_email");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<int?>("ProfileType")
+                        .HasColumnType("integer")
+                        .HasColumnName("profile_type");
+
+                    b.Property<string>("ProtectedCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("protected_code");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("text")
+                        .HasColumnName("security_stamp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_email_challenges");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_email_challenges_account_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_email_challenges_expires_at");
+
+                    b.HasIndex("NormalizedEmail", "Purpose")
+                        .IsUnique()
+                        .HasDatabaseName("ix_email_challenges_normalized_email_purpose");
+
+                    b.ToTable("email_challenges", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.CatalogRetry", b =>
+                {
+                    b.Property<long>("FinishOrder")
+                        .HasColumnType("bigint")
+                        .HasColumnName("finish_order");
+
+                    b.Property<long>("DurationTicks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duration_ticks");
+
+                    b.Property<DateTime>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<Guid>("ParticipantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("participant_id");
+
+                    b.Property<long>("Points")
+                        .HasColumnType("bigint")
+                        .HasColumnName("points");
+
+                    b.HasKey("FinishOrder")
+                        .HasName("pk_catalog_retries");
+
+                    b.HasIndex("FinishedAt")
+                        .HasDatabaseName("ix_catalog_retries_finished_at");
+
+                    b.HasIndex("ParticipantId")
+                        .HasDatabaseName("ix_catalog_retries_participant_id");
+
+                    b.ToTable("catalog_retries", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.CleanupLease", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("Owner")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner");
+
+                    b.Property<DateTime?>("Until")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("until");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cleanup_leases");
+
+                    b.ToTable("cleanup_leases", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1
+                        });
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.DailyStatistic", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<long>("Completed")
+                        .HasColumnType("bigint")
+                        .HasColumnName("completed");
+
+                    b.Property<long>("Graded")
+                        .HasColumnType("bigint")
+                        .HasColumnName("graded");
+
+                    b.Property<long>("Live")
+                        .HasColumnType("bigint")
+                        .HasColumnName("live");
+
+                    b.Property<long>("Repeats")
+                        .HasColumnType("bigint")
+                        .HasColumnName("repeats");
+
+                    b.Property<double>("ScoreSum")
+                        .HasColumnType("double precision")
+                        .HasColumnName("score_sum");
+
+                    b.Property<double>("Seconds")
+                        .HasColumnType("double precision")
+                        .HasColumnName("seconds");
+
+                    b.HasKey("Day", "QuizId")
+                        .HasName("pk_daily_statistics");
+
+                    b.HasIndex("QuizId")
+                        .HasDatabaseName("ix_daily_statistics_quiz_id");
+
+                    b.ToTable("daily_statistics", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.LiveAnswerBatch", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("Part")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("part");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<byte[]>("Payload")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("payload");
+
+                    b.HasKey("RunId", "Part", "Position")
+                        .HasName("pk_live_answer_batches");
+
+                    b.ToTable("live_answer_batches", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.TechnicalStatistic", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CleanupAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cleanup_at");
+
+                    b.Property<long>("CleanupMilliseconds")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cleanup_milliseconds");
+
+                    b.Property<string>("CleanupMode")
+                        .HasColumnType("text")
+                        .HasColumnName("cleanup_mode");
+
+                    b.Property<long>("ClientErrors")
+                        .HasColumnType("bigint")
+                        .HasColumnName("client_errors");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<bool>("Deferred")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deferred");
+
+                    b.Property<long>("Emails")
+                        .HasColumnType("bigint")
+                        .HasColumnName("emails");
+
+                    b.Property<double>("MaxMilliseconds")
+                        .HasColumnType("double precision")
+                        .HasColumnName("max_milliseconds");
+
+                    b.Property<int>("Processed")
+                        .HasColumnType("integer")
+                        .HasColumnName("processed");
+
+                    b.Property<long>("Requests")
+                        .HasColumnType("bigint")
+                        .HasColumnName("requests");
+
+                    b.Property<long>("ServerErrors")
+                        .HasColumnType("bigint")
+                        .HasColumnName("server_errors");
+
+                    b.Property<double>("TotalMilliseconds")
+                        .HasColumnType("double precision")
+                        .HasColumnName("total_milliseconds");
+
+                    b.HasKey("Id")
+                        .HasName("pk_technical_statistics");
+
+                    b.HasIndex("Day")
+                        .HasDatabaseName("ix_technical_statistics_day");
+
+                    b.ToTable("technical_statistics", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("text")
+                        .HasColumnName("friendly_name");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.HasKey("Id")
+                        .HasName("pk_data_protection_keys");
+
+                    b.ToTable("data_protection_keys", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("text")
+                        .HasColumnName("concurrency_stamp");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("normalized_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_asp_net_roles");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex");
+
+                    b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("bfb3e796-7288-4113-9851-160ff0000001"),
+                            ConcurrencyStamp = "bfb3e796-7288-4113-9851-160ff0000001",
+                            Name = "User",
+                            NormalizedName = "USER"
+                        },
+                        new
+                        {
+                            Id = new Guid("bfb3e796-7288-4113-9851-160ff0000002"),
+                            ConcurrencyStamp = "bfb3e796-7288-4113-9851-160ff0000002",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = new Guid("bfb3e796-7288-4113-9851-160ff0000003"),
+                            ConcurrencyStamp = "bfb3e796-7288-4113-9851-160ff0000003",
+                            Name = "SuperAdmin",
+                            NormalizedName = "SUPERADMIN"
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("text")
+                        .HasColumnName("claim_type");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("text")
+                        .HasColumnName("claim_value");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_asp_net_role_claims");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("ix_asp_net_role_claims_role_id");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("text")
+                        .HasColumnName("claim_type");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("text")
+                        .HasColumnName("claim_value");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_asp_net_user_claims");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_asp_net_user_claims_user_id");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("text")
+                        .HasColumnName("login_provider");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("text")
+                        .HasColumnName("provider_key");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("text")
+                        .HasColumnName("provider_display_name");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("LoginProvider", "ProviderKey")
+                        .HasName("pk_asp_net_user_logins");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_asp_net_user_logins_user_id");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.HasKey("UserId", "RoleId")
+                        .HasName("pk_asp_net_user_roles");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("ix_asp_net_user_roles_role_id");
+
+                    b.ToTable("AspNetUserRoles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_super_admin_owner", "role_id <> 'bfb3e796-7288-4113-9851-160ff0000003' OR user_id = '84e333a8-8abc-4701-a611-9a93ac925dd4'");
+                        });
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("text")
+                        .HasColumnName("login_provider");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.HasKey("UserId", "LoginProvider", "Name")
+                        .HasName("pk_asp_net_user_tokens");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Administration.CategoryProposal", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_category_proposals_asp_net_users_author_id");
+                });
+
+            modelBuilder.Entity("Domain.Administration.Report", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reports_asp_net_users_author_id");
+
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_reports_quizzes_quiz_id");
+
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_reports_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Domain.Administration.UserNotice", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_notices_asp_net_users_account_id");
+
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_notices_quizzes_quiz_id");
                 });
 
             modelBuilder.Entity("Domain.Quizzes.Answer", b =>
@@ -198,6 +2300,154 @@ namespace Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_answers_questions_question_id");
 
                     b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.MediaAsset", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_media_assets_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.MediaLink", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Editor.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_media_links_media_assets_asset_id");
+
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_media_links_quizzes_quiz_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.QuizBookmark", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_bookmarks_asp_net_users_account_id");
+
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_bookmarks_quizzes_quiz_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.QuizVersion", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_versions_quizzes_quiz_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Editor.QuizWorkspace", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithOne()
+                        .HasForeignKey("Domain.Quizzes.Editor.QuizWorkspace", "QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_quiz_workspaces_quizzes_quiz_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Live.LiveRoom", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Play.PlayRun", null)
+                        .WithOne()
+                        .HasForeignKey("Domain.Quizzes.Live.LiveRoom", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_live_rooms_play_runs_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Live.LiveSeat", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Live.LiveRoom", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_live_seats_live_rooms_run_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Attempt", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Play.Participant", null)
+                        .WithMany()
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attempts_participants_participant_id");
+
+                    b.HasOne("Domain.Quizzes.Play.PlayRun", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attempts_play_runs_run_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Participant", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_participants_quizzes_quiz_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Participation", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Play.Poll", null)
+                        .WithMany()
+                        .HasForeignKey("PollId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_participations_polls_poll_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.PlayRun", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_play_runs_quizzes_quiz_id");
+
+                    b.HasOne("Domain.Quizzes.Editor.QuizVersion", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_play_runs_quiz_versions_version_id");
+                });
+
+            modelBuilder.Entity("Domain.Quizzes.Play.Poll", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_polls_quizzes_quiz_id");
                 });
 
             modelBuilder.Entity("Domain.Quizzes.Question", b =>
@@ -214,6 +2464,13 @@ namespace Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Domain.Quizzes.Quiz", b =>
                 {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_quizzes_asp_net_users_owner_id");
+
                     b.OwnsOne("Domain.Quizzes.QuizSettings", "Settings", b1 =>
                         {
                             b1.Property<Guid>("QuizId");
@@ -272,6 +2529,112 @@ namespace Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_quiz_images_quizzes_quiz_id");
 
                     b.Navigation("Quiz");
+                });
+
+            modelBuilder.Entity("Infrastructure.Identity.AccountSession", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sessions_asp_net_users_account_id");
+                });
+
+            modelBuilder.Entity("Infrastructure.Identity.EmailChallenge", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_email_challenges_asp_net_users_account_id");
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.CatalogRetry", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Play.Participant", null)
+                        .WithMany()
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_catalog_retries_participants_participant_id");
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.DailyStatistic", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Quiz", null)
+                        .WithMany()
+                        .HasForeignKey("QuizId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_statistics_quizzes_quiz_id");
+                });
+
+            modelBuilder.Entity("Infrastructure.Persistence.LiveAnswerBatch", b =>
+                {
+                    b.HasOne("Domain.Quizzes.Live.LiveRoom", null)
+                        .WithMany()
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_live_answer_batches_live_rooms_run_id");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_asp_net_role_claims_asp_net_roles_role_id");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_asp_net_user_claims_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_asp_net_user_logins_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_asp_net_user_roles_asp_net_roles_role_id");
+
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_asp_net_user_roles_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+                {
+                    b.HasOne("Infrastructure.Identity.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_asp_net_user_tokens_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("Domain.Categories.Category", b =>

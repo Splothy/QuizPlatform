@@ -23,6 +23,7 @@ public sealed record CreateAnswerInput(string Text, bool IsCorrect);
 
 public sealed class CreateQuizCommandHandler(
     IQuizRepository repository,
+    ICurrentAccount account,
     ICategoryQueries categoryQueries,
     INotificationService notifications) : IRequestHandler<CreateQuizCommand, Either<QuizException, Quiz>>
 {
@@ -32,7 +33,7 @@ public sealed class CreateQuizCommandHandler(
     {
         try
         {
-            var existing = await repository.GetByTitleAsync(request.Title, cancellationToken);
+            var existing = await repository.GetByTitleAsync(account.Id, request.Title, cancellationToken);
 
             return await existing.MatchAsync(
                 Some: _ => Left<QuizException, Quiz>(new QuizAlreadyExistsException(request.Title)),
@@ -42,7 +43,11 @@ public sealed class CreateQuizCommandHandler(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (QuizLimitException exception)
+        {
+            return Left<QuizException, Quiz>(exception);
+        }
+        catch (Exception exception) when (exception is not Editor.EditorException)
         {
             return Left<QuizException, Quiz>(new QuizUnhandledException(exception));
         }
@@ -60,7 +65,7 @@ public sealed class CreateQuizCommandHandler(
             return Left<QuizException, Quiz>(new QuizCategoriesNotFoundException(missingIds));
         }
 
-        var quiz = Quiz.New(QuizId.New(), request.Title, request.Description, request.Settings);
+        var quiz = Quiz.New(QuizId.New(), request.Title, request.Description, request.Settings, account.Id);
         foreach (var categoryId in categoryIds)
         {
             quiz.AddCategory(categoryId);

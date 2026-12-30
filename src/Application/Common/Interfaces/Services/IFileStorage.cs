@@ -2,6 +2,8 @@
 
 public interface IFileStorage
 {
+    Stream OpenRead(string relativePath);
+
     Task SaveAsync(string relativePath, Stream content, CancellationToken cancellationToken);
 
     Task<IFileStorageChange> StageReplacementAsync(

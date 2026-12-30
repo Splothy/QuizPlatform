@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\src\Api\API.md" Link="API.md" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Tests.Common\Tests.Common.csproj" />
     <ProjectReference Include="..\Tests.Data\Tests.Data.csproj" />
   </ItemGroup>

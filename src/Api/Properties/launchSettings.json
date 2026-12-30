@@ -11,6 +11,19 @@
         "ConnectionStrings__DefaultConnection": "Host=127.0.0.1;Port=55432;Database=quizplatform;Username=postgres;Password=quizplatform_dev"
       }
     },
+    "quiboo": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "https://localhost:7015;http://localhost:5017",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Mail__Local": "true",
+        "Google__PublicOrigin": "https://localhost:5173",
+        "Cors__AllowedOrigins__0": "https://localhost:5173",
+        "ConnectionStrings__DefaultConnection": "Host=127.0.0.1;Port=55432;Database=quiboo_dev;Username=postgres;Password=quizplatform_dev"
+      }
+    },
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,

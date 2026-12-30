@@ -4,6 +4,7 @@ using Application.Common.Interfaces.Queries;
 using Application.Quizzes.Commands;
 using Application.Quizzes.Exceptions;
 using Domain.Quizzes;
+using Domain.Quizzes.Editor;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -64,7 +65,7 @@ public sealed class QuizImagesController(
             None: () => new QuizImageNotFoundException(parentId, id).ToObjectResult(logger));
     }
 
-    [HttpPost]
+    [HttpPost, RequestSizeLimit(QuizLimits.ImageRequestBytes)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<QuizImageDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -90,7 +91,7 @@ public sealed class QuizImagesController(
             Left: error => error.ToObjectResult(logger));
     }
 
-    [HttpPut("{imageId}")]
+    [HttpPut("{imageId}"), RequestSizeLimit(QuizLimits.ImageRequestBytes)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<QuizImageDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

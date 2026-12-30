@@ -13,11 +13,12 @@ public sealed class QuizImageFileMutation(
     ITransactionRunner transactions)
 {
     public Task<Either<QuizException, QuizImage>> ReplaceAsync(
-        QuizId quizId, QuizImageId imageId, string originalName, Stream content, CancellationToken cancellationToken)
+        QuizId quizId, QuizImageId imageId, string originalName, long length, Stream content, CancellationToken cancellationToken)
         => ExecuteAsync(quizId, imageId, async (image, token) =>
         {
             var currentPath = QuizImageFilePath.For(image);
             image.ReplaceFile(originalName);
+            image.SetSize(length);
             await repository.SaveReplacementAsync(image, token);
 
             return await fileStorage.StageReplacementAsync(currentPath, QuizImageFilePath.For(image), content, token);
@@ -45,6 +46,10 @@ public sealed class QuizImageFileMutation(
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
+        }
+        catch (QuizLimitException exception)
+        {
+            return Left<QuizException, QuizImage>(exception);
         }
         catch (Exception exception)
         {

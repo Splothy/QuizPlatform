@@ -8,7 +8,7 @@ using Unit = LanguageExt.Unit;
 
 namespace Application.Categories.Commands;
 
-public sealed record DeleteCategoryCommand(Guid Id) : IRequest<Either<CategoryException, Unit>>;
+public sealed record DeleteCategoryCommand(Guid Id, Guid? ReplacementId = null) : IRequest<Either<CategoryException, Unit>>;
 
 public sealed class DeleteCategoryCommandHandler(ICategoryRepository repository)
     : IRequestHandler<DeleteCategoryCommand, Either<CategoryException, Unit>>
@@ -19,7 +19,7 @@ public sealed class DeleteCategoryCommandHandler(ICategoryRepository repository)
     {
         try
         {
-            return await repository.DeleteAsync(new CategoryId(request.Id), cancellationToken);
+            return await repository.DeleteAsync(new CategoryId(request.Id), request.ReplacementId, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -10,6 +10,8 @@ public sealed class LocalFileStorage(IOptions<FileStorageSettings> settings, ILo
 {
     private readonly string root = Path.GetFullPath(settings.Value.RootPath);
 
+    public Stream OpenRead(string relativePath) => File.OpenRead(GetDestination(relativePath));
+
     public async Task SaveAsync(string relativePath, Stream content, CancellationToken cancellationToken)
     {
         var destination = GetDestination(relativePath);
@@ -131,7 +133,7 @@ public sealed class LocalFileStorage(IOptions<FileStorageSettings> settings, ILo
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
-                    logger.LogWarning(exception, "Could not remove quiz image backup at {BackupPath}.", backup);
+                    logger.LogWarning("Could not remove quiz image backup ({ErrorType}).", exception.GetType().Name);
                 }
             }
         }

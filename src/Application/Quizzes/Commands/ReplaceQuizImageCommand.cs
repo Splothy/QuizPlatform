@@ -14,7 +14,7 @@ public sealed class ReplaceQuizImageCommandHandler(QuizImageFileMutation mutatio
 {
     public Task<Either<QuizException, QuizImage>> Handle(ReplaceQuizImageCommand request, CancellationToken cancellationToken)
         => mutation.ReplaceAsync(new QuizId(request.QuizId), new QuizImageId(request.ImageId),
-            request.OriginalName, request.Content, cancellationToken);
+            request.OriginalName, request.Length, request.Content, cancellationToken);
 }
 
 public sealed class ReplaceQuizImageCommandValidator : AbstractValidator<ReplaceQuizImageCommand>
@@ -25,7 +25,7 @@ public sealed class ReplaceQuizImageCommandValidator : AbstractValidator<Replace
         RuleFor(command => command.ImageId).NotEmpty();
         RuleFor(command => command.OriginalName).Cascade(CascadeMode.Stop).NotEmpty()
             .Must(QuizImageFilePath.HasSafeExtension).WithMessage("The file extension must be alphanumeric.");
-        RuleFor(command => command.Length).GreaterThan(0);
+        RuleFor(command => command.Length).InclusiveBetween(1L, (long)Domain.Quizzes.Editor.QuizLimits.UploadBytes);
         RuleFor(command => command.Content).NotNull();
     }
 }

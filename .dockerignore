@@ -3,6 +3,12 @@
 **/bin/
 **/obj/
 **/.env*
+**/.dev.vars*
+**/*.pfx
+**/*.p12
+**/*.key
+**/*.pem
+**/appsettings.Local.json
 src/Api/images/
 src/Api/Properties/launchSettings.json
 src/Api/Api.http

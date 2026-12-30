@@ -14,5 +14,5 @@ public interface ICategoryRepository
 
     Task<Either<CategoryException, Category>> SaveRenameAsync(Category category, CancellationToken cancellationToken);
 
-    Task<Either<CategoryException, Unit>> DeleteAsync(CategoryId id, CancellationToken cancellationToken);
+    Task<Either<CategoryException, Unit>> DeleteAsync(CategoryId id, Guid? replacementId, CancellationToken cancellationToken);
 }

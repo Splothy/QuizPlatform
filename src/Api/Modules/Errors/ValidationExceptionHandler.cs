@@ -1,3 +1,4 @@
+using Application.Quizzes.Editor;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
@@ -12,15 +13,20 @@ public sealed class ValidationExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        if (exception is not ValidationException validationException)
-        {
-            return false;
-        }
-
         var modelState = new ModelStateDictionary();
-        foreach (var failure in validationException.Errors)
+        switch (exception)
         {
-            modelState.AddModelError(failure.PropertyName, failure.ErrorMessage);
+            case ValidationException validation:
+                foreach (var failure in validation.Errors)
+                    modelState.AddModelError(failure.PropertyName, failure.ErrorMessage);
+                break;
+            case EditorException { Status: 400, Errors: { } errors }:
+                foreach (var (field, messages) in errors)
+                    foreach (var message in messages)
+                        modelState.AddModelError(field, message);
+                break;
+            default:
+                return false;
         }
 
         var factory = httpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>();

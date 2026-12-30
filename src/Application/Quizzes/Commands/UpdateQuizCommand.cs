@@ -34,7 +34,7 @@ public sealed class UpdateQuizCommandHandler(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not Editor.EditorException)
         {
             return Left<QuizException, Quiz>(new QuizUnhandledException(exception));
         }
@@ -59,7 +59,7 @@ public sealed class UpdateQuizCommandHandler(
     {
         if (quiz.Title != request.Title)
         {
-            var conflictingQuiz = await repository.GetByTitleAsync(request.Title, cancellationToken);
+            var conflictingQuiz = await repository.GetByTitleAsync(quiz.OwnerId, request.Title, cancellationToken);
             if (conflictingQuiz.IsSome)
             {
                 return Left<QuizException, Quiz>(new QuizAlreadyExistsException(request.Title));
@@ -77,7 +77,7 @@ public sealed class UpdateQuizCommandHandler(
         quiz.UpdateDetails(request.Title, request.Description, request.Settings ?? QuizSettings.Empty());
         quiz.SyncCategories(categoryIds);
 
-        if (!await repository.TrySaveUpdateAsync(cancellationToken))
+        if (!await repository.TrySaveUpdateAsync(quiz, cancellationToken))
         {
             return Left<QuizException, Quiz>(new QuizAlreadyExistsException(request.Title));
         }

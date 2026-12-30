@@ -8,7 +8,7 @@ public sealed class QuizNotificationService(ILogger<QuizNotificationService> log
 {
     public Task NotifyQuizCreatedAsync(QuizId id, string title, CancellationToken cancellationToken)
     {
-        logger.LogInformation("Quiz {QuizId} was created with title {QuizTitle}.", id.Value, title);
+        logger.LogInformation("Quiz created.");
         return Task.CompletedTask;
     }
 }

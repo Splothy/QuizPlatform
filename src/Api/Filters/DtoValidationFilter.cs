@@ -1,3 +1,4 @@
+using MediatR;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -18,6 +19,9 @@ public sealed class DtoValidationFilter(IOptions<ApiBehaviorOptions> options) : 
             {
                 continue;
             }
+
+            // Commands are validated once by ValidationBehaviour after model binding.
+            if (argument is IBaseRequest) continue;
 
             var validatorType = typeof(IValidator<>).MakeGenericType(parameter.ParameterType);
             foreach (var validator in services.GetServices(validatorType).OfType<IValidator>())

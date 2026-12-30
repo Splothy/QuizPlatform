@@ -9,6 +9,7 @@ public static class QuizErrorFactory
     {
         var (status, title) = error switch
         {
+            QuizLimitException => (StatusCodes.Status409Conflict, "Quiz limit reached"),
             QuizAlreadyExistsException => (StatusCodes.Status409Conflict, "Quiz already exists"),
             QuizNotFoundException => (StatusCodes.Status404NotFound, "Quiz not found"),
             QuizImageNotFoundException => (StatusCodes.Status404NotFound, "Quiz image not found"),

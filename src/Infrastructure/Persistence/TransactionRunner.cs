@@ -12,7 +12,7 @@ public sealed class TransactionRunner(ApplicationDbContext context) : ITransacti
         CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead, cancellationToken);
+            IsolationLevel.ReadCommitted, cancellationToken);
         var result = await operation(cancellationToken);
 
         if (result.IsRight)

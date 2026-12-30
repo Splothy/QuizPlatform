@@ -2,7 +2,7 @@ using Domain.Quizzes;
 
 namespace Application.Quizzes;
 
-internal static class QuizImageFilePath
+public static class QuizImageFilePath
 {
     public static string For(QuizImage image) => $"{image.QuizId}/{image.Id}{Extension(image.OriginalName)}";
 

@@ -3,8 +3,11 @@ using Api.Modules.Errors;
 using Application.Categories.Commands;
 using Application.Categories.Exceptions;
 using Application.Common.Interfaces.Queries;
+using Application.Quizzes.Editor;
+using Domain.Accounts;
 using Domain.Categories;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
@@ -17,6 +20,10 @@ public sealed class CategoriesController(
     ILogger<CategoriesController> logger)
     : ControllerBase
 {
+    [AllowAnonymous, HttpGet("/api/categories")]
+    public async Task<IActionResult> Public([FromServices] ILibraryQueries library,
+        CancellationToken token) => Ok(await library.CategoriesAsync(token));
+
     [HttpGet]
     [ProducesResponseType<CategoryDetailsDto[]>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
@@ -45,6 +52,7 @@ public sealed class CategoriesController(
             None: () => new CategoryNotFoundException(categoryId).ToObjectResult(logger));
     }
 
+    [Authorize(Roles = AccountRoles.Administrators)]
     [HttpPost]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -62,6 +70,7 @@ public sealed class CategoriesController(
             Left: error => error.ToObjectResult(logger));
     }
 
+    [Authorize(Roles = AccountRoles.Administrators)]
     [HttpPut("{id}")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -80,15 +89,16 @@ public sealed class CategoriesController(
             Left: error => error.ToObjectResult(logger));
     }
 
+    [Authorize(Roles = AccountRoles.Administrators)]
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromRoute] Guid id, [FromQuery] Guid? replacementId, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new DeleteCategoryCommand(id), cancellationToken);
+        var result = await sender.Send(new DeleteCategoryCommand(id, replacementId), cancellationToken);
 
         return result.Match<IActionResult>(
             Right: _ => NoContent(),

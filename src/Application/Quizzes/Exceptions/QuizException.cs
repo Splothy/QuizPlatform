@@ -23,3 +23,5 @@ public sealed class QuizCategoriesNotFoundException(IReadOnlyList<CategoryId> mi
 
 public sealed class QuizUnhandledException(Exception innerException)
     : QuizException("An unexpected error occurred while processing the quiz.", innerException);
+
+public sealed class QuizLimitException(string message) : QuizException(message);

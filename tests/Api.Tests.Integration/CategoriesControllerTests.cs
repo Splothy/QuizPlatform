@@ -113,7 +113,7 @@ public sealed class CategoriesControllerTests(IntegrationTestWebFactory factory)
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         problem.Should().NotBeNull();
         problem.Errors.Should().ContainKey(nameof(CreateCategoryDto.Name));
-        (await DbContext.Categories.CountAsync()).Should().Be(1);
+        (await DbContext.Categories.CountAsync(c => c.Name == existingCategory.Name)).Should().Be(1);
     }
 
     public override async Task DisposeAsync()

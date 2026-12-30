@@ -12,6 +12,9 @@ public sealed class TestFileStorage : IFileStorage
     public bool FailOnSave { get; set; }
     public bool FailOnDelete { get; set; }
 
+    public Stream OpenRead(string relativePath) => savedFiles.TryGetValue(relativePath, out var bytes)
+        ? new MemoryStream(bytes, writable: false) : throw new FileNotFoundException();
+
     public async Task SaveAsync(string relativePath, Stream content, CancellationToken cancellationToken)
         => savedFiles.Add(relativePath, await ReadAsync(content, cancellationToken));
 

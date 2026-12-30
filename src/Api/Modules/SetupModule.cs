@@ -13,20 +13,24 @@ public static class SetupModule
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddControllers(options =>
+        // MVC view services register the automatic antiforgery filter.
+        services.AddControllersWithViews(options =>
         {
+            options.Filters.Add<RequestLimitFilter>();
             options.Filters.Add<DtoValidationFilter>();
-            if (configuration.GetValue<bool>("PublicDemo"))
-            {
-                options.Filters.Add<PublicDemoFilter>();
-            }
+            options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
         });
         services.AddValidatorsFromAssembly(typeof(SetupModule).Assembly);
         services.AddProblemDetails();
         services.AddExceptionHandler<ValidationExceptionHandler>();
-        services.AddOpenApi();
+        services.AddExceptionHandler<AdminExceptionHandler>();
+        services.AddExceptionHandler<EditorExceptionHandler>();
+        services.AddOpenApi(options => options.AddOperationTransformer<ApiOperationTransformer>());
 
-        services.Configure<CorsSettings>(configuration.GetSection(CorsSettings.SectionName));
+        services.AddOptions<CorsSettings>().Bind(configuration.GetSection(CorsSettings.SectionName))
+            .Validate(settings => settings.AllowedOrigins.All(CorsSettings.IsOrigin),
+                "Cors:AllowedOrigins requires exact HTTPS origins or local HTTP origins.")
+            .ValidateOnStart();
         services.AddCors();
         services.AddOptions<CorsOptions>().Configure<IOptions<CorsSettings>>((options, settings) =>
         {

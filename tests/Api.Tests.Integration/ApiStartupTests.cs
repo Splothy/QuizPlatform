@@ -43,32 +43,114 @@ public sealed class ApiStartupTests(IntegrationTestWebFactory factory) : BaseInt
     }
 
     [Fact]
-    public async Task PublicDemoAllowsQuizCreationAndReadingButBlocksOtherWrites()
+    public async Task ReadinessChecksStorageWithoutSessionOrDiagnostics()
     {
-        // Arrange
+        using var guest = Factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        const string path = "/health/ready";
+        using var ready = await guest.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
+        Assert.True(ready.Headers.CacheControl?.NoStore);
+        Assert.False(ready.Headers.Contains("Set-Cookie"));
+        Assert.Empty(await ready.Content.ReadAsByteArrayAsync());
+
+        await using (var barrier = await DbContext.Database.BeginTransactionAsync())
+        {
+            await DbContext.Database.ExecuteSqlRawAsync("LOCK TABLE platform_settings IN ACCESS EXCLUSIVE MODE");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            using var unavailable = await Client.GetAsync(path, timeout.Token);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, unavailable.StatusCode);
+            Assert.Empty(await unavailable.Content.ReadAsByteArrayAsync());
+        }
+        Assert.Equal(HttpStatusCode.OK, (await guest.GetAsync(path)).StatusCode);
+    }
+
+    [Fact]
+    public async Task RenderUsesHttpsOnlyForItsPublicHostAndOneHttpsHeader()
+    {
+        const string host = "example.onrender.com";
+        await using var render = Factory.WithWebHostBuilder(builder => builder
+            .UseSetting("RENDER", "true")
+            .UseSetting("RENDER_EXTERNAL_HOSTNAME", host));
+        using var browser = render.CreateClient(new() { AllowAutoRedirect = false });
+        foreach (var (target, scheme, expected) in new[]
+        {
+            (host, "https", HttpStatusCode.Unauthorized),
+            (host, "http", HttpStatusCode.Forbidden),
+            (host, "https,http", HttpStatusCode.Forbidden),
+            ("other.example", "https", HttpStatusCode.Forbidden)
+        })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"http://{target}/hubs/live");
+            request.Headers.Add("Origin", "https://localhost");
+            request.Headers.Add("X-Forwarded-Proto", scheme);
+            using var response = await browser.SendAsync(request);
+            Assert.Equal(expected, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task KeyRingIsEncryptedAndProductionRequiresProtection()
+    {
+        var keys = await DbContext.DataProtectionKeys.Select(k => k.Xml).ToListAsync();
+        Assert.NotEmpty(keys);
+        Assert.All(keys, xml => Assert.Contains("encryptedSecret", xml));
+
+        await using var missing = Factory.WithWebHostBuilder(builder => builder
+            .UseEnvironment("Production").UseSetting("DataProtection:Certificate", ""));
+        var error = Assert.Throws<InvalidOperationException>(() => missing.CreateClient());
+        Assert.Contains("DataProtection:Certificate", error.Message);
+    }
+
+    [Fact]
+    public async Task GoogleCallbackPreservesConfiguredDevelopmentPortBehindProxy()
+    {
+        await using var local = Factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("Google:PublicOrigin", "https://localhost:7015"));
+        using var browser = local.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        await RefreshCsrfAsync(browser);
+        using var start = await browser.PostAsync("/api/auth/google/start/login", null);
+        Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(start.Headers.Location!.Query);
+        Assert.Equal("https://localhost:7015/api/signin-google", query["redirect_uri"].ToString());
+    }
+
+    [Fact]
+    public async Task RejectsWildcardOriginAtStartup()
+    {
+        await using var invalid = Factory.WithWebHostBuilder(builder => builder.UseSetting("Cors:AllowedOrigins:0", "*"));
+        var error = Assert.Throws<Microsoft.Extensions.Options.OptionsValidationException>(() => invalid.CreateClient());
+        Assert.Contains("Cors:AllowedOrigins", error.Message);
+    }
+
+    [Fact]
+    public async Task BrowserPolicyUsesExplicitOriginsAndNoCrossSiteCredentials()
+    {
+        foreach (var origin in new[] { "https://localhost", "https://other.example", "null" })
+        {
+            using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/auth/login");
+            preflight.Headers.Add("Origin", origin);
+            preflight.Headers.Add("Access-Control-Request-Method", "POST");
+            preflight.Headers.Add("Access-Control-Request-Headers", "X-CSRF-Token, Content-Type");
+            using var response = await Client.SendAsync(preflight);
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.False(response.Headers.Contains("Access-Control-Allow-Credentials"));
+            if (origin == "https://localhost")
+                Assert.Equal(origin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+            else
+                Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+        }
+    }
+
+    [Fact]
+    public async Task OldPublicDemoSettingCannotExposePrivateQuizzes()
+    {
         await using var demo = Factory.WithWebHostBuilder(builder => builder.UseSetting("PublicDemo", "true"));
         using var client = demo.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        var request = new
-        {
-            title = "Demo Quiz",
-            description = "Questions for the demo",
-            categoryIds = new[] { category.Id.Value },
-            settings = new { timeLimitSeconds = 30 }
-        };
 
-        // Act
-        using var response = await client.PostAsJsonAsync("/quizzes", request);
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-        using var details = await client.GetAsync(response.Headers.Location);
-        details.StatusCode.Should().Be(HttpStatusCode.OK);
-        using var deleted = await client.DeleteAsync(response.Headers.Location);
-        deleted.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        using var categoryWrite = await client.PostAsJsonAsync("/categories", new { name = "New" });
-        categoryWrite.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        using var cleanup = await Client.DeleteAsync(response.Headers.Location);
-        cleanup.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var response = await client.PostAsJsonAsync("/quizzes", new { title = "Demo Quiz" });
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var details = await client.GetAsync("/quizzes");
+        details.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

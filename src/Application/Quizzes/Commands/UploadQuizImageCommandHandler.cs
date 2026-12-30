@@ -25,6 +25,10 @@ public sealed class UploadQuizImageCommandHandler(
         {
             throw;
         }
+        catch (QuizLimitException exception)
+        {
+            return Left<QuizException, QuizImage>(exception);
+        }
         catch (Exception exception)
         {
             return Left<QuizException, QuizImage>(new QuizUnhandledException(exception));
@@ -36,13 +40,14 @@ public sealed class UploadQuizImageCommandHandler(
         CancellationToken cancellationToken)
     {
         var quizId = new QuizId(request.QuizId);
-        if (!await repository.IsThereAQuizAnIdAsync(quizId, cancellationToken))
+        if (!await repository.CanUploadAsync(quizId, cancellationToken))
         {
             return Left<QuizException, QuizImage>(new QuizNotFoundException(quizId));
         }
 
         var image = QuizImage.New(QuizImageId.New(), request.OriginalName, quizId);
 
+        image.SetSize(request.Length);
         if (!await repository.SaveQuizImageAsync(image, cancellationToken))
         {
             return Left<QuizException, QuizImage>(

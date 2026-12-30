@@ -32,6 +32,13 @@ public sealed class LocalFileStorageTests
             using var originalFile = new MemoryStream(originalBytes);
             using var newFile = new MemoryStream(replacementBytes);
             await storage.SaveAsync(originalPath, originalFile, CancellationToken.None);
+            using (var source = storage.OpenRead(originalPath))
+            {
+                var data = new byte[originalBytes.Length];
+                await source.ReadExactlyAsync(data);
+                data.Should().Equal(originalBytes);
+            }
+            Assert.Throws<ArgumentException>(() => storage.OpenRead("../outside.png"));
 
             // Act
             using (var staged = replacementPath is null

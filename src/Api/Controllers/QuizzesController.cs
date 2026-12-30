@@ -4,6 +4,7 @@ using Application.Common.Interfaces.Queries;
 using Application.Quizzes.Commands;
 using Application.Quizzes.Exceptions;
 using Domain.Quizzes;
+using Domain.Quizzes.Editor;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -44,7 +45,7 @@ public sealed class QuizzesController(
             None: () => new QuizNotFoundException(quizId).ToObjectResult(logger));
     }
 
-    [HttpPut]
+    [HttpPut, RequestSizeLimit(QuizLimits.DraftRequestBytes)]
     [ProducesResponseType<QuizDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -63,7 +64,7 @@ public sealed class QuizzesController(
             Left: error => error.ToObjectResult(logger));
     }
 
-    [HttpPost]
+    [HttpPost, RequestSizeLimit(QuizLimits.DraftRequestBytes)]
     [ProducesResponseType<QuizDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
