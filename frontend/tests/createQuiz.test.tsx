@@ -2,14 +2,15 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
-import { categories, quizzes, server } from './api'
+import { server } from './api'
 import { renderApp } from './app'
-import { categoriesQuery } from '../src/shared/api/quizzesApi'
 
 async function fillQuiz(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText('Назва квізу'), 'Новий квіз')
+  await user.click(screen.getByRole('button', { name: 'Про квіз' }))
   await user.type(screen.getByLabelText('Опис'), 'Опис квізу')
   await user.click(screen.getByLabelText('Веброзробка'))
+  await user.click(screen.getByRole('button', { name: 'До запитань' }))
   await user.type(screen.getByLabelText('Текст питання'), 'Скільки буде 1 + 1?')
   for (const [index, letter] of ['А', 'Б', 'В', 'Г'].entries()) {
     await user.type(
@@ -23,31 +24,27 @@ async function fillQuiz(user: ReturnType<typeof userEvent.setup>) {
 test('невалідна форма пояснює помилки біля полів і не надсилає POST', async () => {
   const user = userEvent.setup()
   const post = vi.fn(() => new HttpResponse(null, { status: 400 }))
-  server.use(http.post('*/quizzes', post))
+  server.use(http.post('*/api/quizzes', post))
   renderApp('/quizzes/new')
-  await user.click(await screen.findByRole('button', { name: 'Створити квіз' }))
+  await user.click(await screen.findByRole('button', { name: 'Опублікувати' }))
   const title = screen.getByLabelText('Назва квізу')
-  expect(document.title).toBe('Створення квізу · QuizPlatform')
+  expect(document.title).toBe('Створення квізу · Quiboo')
   expect(title).toHaveAttribute('aria-invalid', 'true')
-  expect(title).toHaveAccessibleDescription('Введіть щонайменше 3 символи.')
-  expect(screen.getByLabelText('Текст питання')).toHaveAccessibleDescription(
-    'Введіть запитання.',
-  )
-  expect(screen.getByText('Позначте правильну відповідь.')).toBeVisible()
+  expect(title).toHaveAccessibleDescription('Вкажи назву квізу.')
+  expect(screen.getByLabelText('Опис')).toHaveAttribute('aria-invalid', 'true')
+  expect(screen.getByText('Вибери хоча б одну категорію.')).toBeVisible()
   expect(post).not.toHaveBeenCalled()
 })
 
-test('конфлікт назви 409 не очищає форму', async () => {
+test('конфлікт 409 не очищає форму', async () => {
   const user = userEvent.setup()
   server.use(
-    http.post('*/quizzes', () => new HttpResponse(null, { status: 409 })),
+    http.post('*/api/quizzes', () => new HttpResponse(null, { status: 409 })),
   )
   renderApp('/quizzes/new')
   await fillQuiz(user)
-  await user.click(screen.getByRole('button', { name: 'Створити квіз' }))
-  expect(
-    await screen.findByText('Квіз із такою назвою вже існує.'),
-  ).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Зберегти' }))
+  expect(await screen.findByText(/Конфлікт даних/)).toBeVisible()
   expect(screen.getByLabelText('Назва квізу')).toHaveValue('Новий квіз')
   expect(screen.getByLabelText('Текст питання')).toHaveValue(
     'Скільки буде 1 + 1?',
@@ -55,68 +52,54 @@ test('конфлікт назви 409 не очищає форму', async () =>
   expect(screen.getByLabelText('Правильна відповідь Б')).toBeChecked()
 })
 
-test('один POST оновлює вже відкритий каталог і категорії без перезавантаження', async () => {
+test('один захищений POST зберігає приватну чернетку без публікації', async () => {
   const user = userEvent.setup()
-  const created = {
-    ...quizzes[0],
-    id: 'new-id',
-    title: 'Новий квіз',
-    questionCount: 1,
-  }
-  const link = { id: created.id, title: created.title }
   const bodies: unknown[] = []
+  let csrf: string | null = null
   server.use(
-    http.get('*/quizzes', () =>
-      HttpResponse.json(bodies.length ? [...quizzes, created] : quizzes),
-    ),
-    http.get('*/categories', () =>
-      HttpResponse.json(
-        bodies.length
-          ? [
-              { ...categories[0], quizzes: [...categories[0].quizzes, link] },
-              categories[1],
-            ]
-          : categories,
-      ),
-    ),
-    http.post('*/quizzes', async ({ request }) => {
-      bodies.push(await request.json())
-      await delay(100)
+    http.post('*/api/quizzes', async ({ request }) => {
+      csrf = request.headers.get('X-CSRF-Token')
+      const document = await request.json()
+      bodies.push(document)
+      await delay(130)
       return HttpResponse.json(
-        { ...created, categoryIds: ['web'] },
+        {
+          id: '10000000-0000-4000-8000-000000000000',
+          publishedId: null,
+          revision: 1,
+          document,
+        },
         { status: 201 },
       )
     }),
   )
-  const { client } = renderApp()
+  renderApp()
   await screen.findByText('Основи React')
-  expect(screen.queryByText(created.title)).not.toBeInTheDocument()
-  await user.click(screen.getByRole('link', { name: 'Створити квіз' }))
+  await user.click(screen.getByRole('link', { name: 'Створити гру' }))
   await fillQuiz(user)
-  await user.dblClick(screen.getByRole('button', { name: 'Створити квіз' }))
-  expect(
-    await screen.findByRole('button', { name: 'Збереження…' }),
-  ).toBeDisabled()
-  expect(await screen.findByText('Квіз створено!')).toBeVisible()
+  await user.dblClick(screen.getByRole('button', { name: 'Зберегти' }))
+  await screen.findByText('Збереження…')
+  expect(screen.getByRole('button', { name: 'Зберегти' })).toBeDisabled()
+  expect(await screen.findByText('Збережено')).toBeVisible()
+  expect(csrf).toBe('test-token')
   expect(bodies).toHaveLength(1)
   expect(bodies[0]).toMatchObject({
-    title: created.title,
+    title: 'Новий квіз',
     categoryIds: ['web'],
-    settings: { timeLimitSeconds: null },
+    defaults: { seconds: 0 },
     questions: [
       {
-        answers: [
-          { text: '1', isCorrect: false },
-          { text: '2', isCorrect: true },
-          { text: '3', isCorrect: false },
-          { text: '4', isCorrect: false },
+        id: expect.any(String),
+        type: 'single',
+        options: [
+          { text: '1', correct: false },
+          { text: '2', correct: true },
+          { text: '3', correct: false },
+          { text: '4', correct: false },
         ],
       },
     ],
   })
-  expect(
-    client.getQueryData(categoriesQuery.queryKey)?.[0].quizzes,
-  ).toContainEqual(link)
-  await user.click(screen.getByRole('link', { name: 'До каталогу' }))
-  expect(await screen.findByText(created.title)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Перегляд' })).toBeEnabled()
+  expect(screen.getByLabelText('Назва квізу')).toHaveValue('Новий квіз')
 })

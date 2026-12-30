@@ -1,0 +1,385 @@
+.live-stage,
+.live-prompt,
+.live-ticket > div,
+.live-wait,
+.live-personal,
+.live-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.live-stage {
+  width: min(100%, 1050px);
+  margin: auto;
+}
+.live-stage h1,
+.live-stage h2,
+.live-stage p,
+.live-stage ol {
+  margin: 0;
+}
+.live-stage h1 {
+  font: 750 clamp(23px, 3.6vw, 42px)/1.3 var(--display);
+  text-wrap: pretty;
+}
+.live-stage h2 {
+  font: 700 clamp(18px, 2.6vw, 26px)/1.4 var(--display);
+}
+.live-stage > .button {
+  justify-self: center;
+}
+.live-row,
+.live-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.live-head {
+  gap: 20px;
+}
+.live-row > .button.primary {
+  margin-inline-start: auto;
+}
+.live-controls {
+  padding-block: 16px;
+  border-top: 2px solid var(--ink);
+}
+.live-controls .dialog {
+  width: min(94%, 540px);
+}
+.live-controls .dialog .live-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.live-controls .dialog .button {
+  margin: 0;
+}
+.live-ticket,
+.live-wait,
+.live-personal,
+.live-option,
+.live-podium li,
+.live-leaders li {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 4px 4px var(--ink);
+  margin: 0 5px 5px 0;
+}
+.live-ticket {
+  background: var(--yellow);
+  color: var(--night);
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: stretch;
+  container-type: inline-size;
+}
+.live-ticket > div {
+  padding: clamp(16px, 3.5cqw, 38px);
+  gap: 12px;
+  align-content: center;
+}
+.live-ticket > div:first-child {
+  justify-items: center;
+  font: 700 clamp(15px, 2.4cqw, 24px) var(--display);
+  border-right: 2px dashed var(--night);
+}
+.live-ticket strong {
+  font: 800 8.6cqw/1.12 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+}
+.live-ticket input {
+  color: var(--night);
+  background: var(--paper);
+  border: 2px solid var(--night);
+  min-width: 0;
+  width: 100%;
+  padding: 11px;
+}
+.live-ticket .button.secondary {
+  background: var(--night);
+  color: var(--paper);
+  border-color: var(--night);
+}
+.live-ticket .button:hover {
+  background: var(--paper);
+  color: var(--night);
+}
+.live-stage .lobby-seats {
+  max-height: 34vh;
+  gap: 12px;
+  padding: 0 3px 5px 0;
+}
+.live-stage .lobby-seats li {
+  border: 1.5px solid var(--ink);
+  border-radius: 30px;
+  padding: 6px 15px 6px 7px;
+}
+.live-stage .lobby-seats .mine,
+.live-counter,
+.live-wait,
+.live-pause {
+  background: var(--sky);
+  color: var(--night);
+}
+.live-wait,
+.live-personal {
+  justify-items: center;
+  text-align: center;
+  padding: clamp(24px, 5vw, 60px);
+}
+.live-wait p {
+  font-weight: 700;
+}
+.live-personal {
+  background: var(--yellow);
+  color: var(--night);
+  gap: 12px;
+  font-size: 18px;
+}
+.live-personal b {
+  font: 750 clamp(23px, 4vw, 42px) var(--display);
+}
+.live-counter,
+.live-clock,
+.live-pause {
+  font: 700 clamp(14px, 2vw, 21px) var(--display);
+  padding: 10px 14px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.live-clock {
+  background: var(--yellow);
+  color: var(--night);
+}
+.live-clock.urgent {
+  background: #ff9485;
+}
+.live-picture {
+  max-height: 30vh;
+  max-width: 100%;
+  object-fit: contain;
+  justify-self: center;
+}
+.live-options {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.live-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(12px, 2vw, 24px);
+  min-height: 100px;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 750;
+  white-space: pre-wrap;
+}
+.live-option > div {
+  min-width: 0;
+}
+.live-option img {
+  display: block;
+  max-width: 100%;
+  max-height: 18vh;
+  object-fit: contain;
+}
+.live-option b {
+  margin-inline-start: auto;
+  font: 750 1.15em var(--display);
+}
+.live-stage :is(.live-option, .attempt-choice):nth-child(6n + 1) {
+  --mark: #ff9c8c;
+}
+.live-stage :is(.live-option, .attempt-choice):nth-child(6n + 2) {
+  --mark: var(--sky);
+}
+.live-stage :is(.live-option, .attempt-choice):nth-child(6n + 3) {
+  --mark: var(--yellow);
+}
+.live-stage :is(.live-option, .attempt-choice):nth-child(6n + 4) {
+  --mark: #8fe2b9;
+}
+.live-stage :is(.live-option, .attempt-choice):nth-child(6n + 5) {
+  --mark: #ceb8ff;
+}
+.live-stage :is(.live-option, .attempt-choice):nth-child(6n + 6) {
+  --mark: #ffc5de;
+}
+.live-stage
+  :is(.live-option, .attempt-choice[aria-pressed='false'])
+  .choice-mark {
+  color: var(--night);
+  background: var(--mark);
+  border: 2px solid var(--night);
+}
+.live-option.right {
+  background: #8fe2b9;
+  color: var(--night);
+}
+.live-option.dim,
+.live-option.dim .choice-mark {
+  background: #dddde4;
+  color: #393946;
+}
+.live-option.dim img {
+  filter: grayscale(1);
+}
+.live-stage .attempt-prompt:disabled {
+  opacity: 0.75;
+}
+.live-stage .attempt-choice,
+.live-stage .pair {
+  overflow-wrap: anywhere;
+}
+.live-stage .attempt-choice > span:last-child {
+  min-width: 0;
+}
+.live-stage ol.live-leaders,
+.live-stage ol.live-podium {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 12px;
+}
+.live-leaders {
+  flex-direction: column;
+}
+.live-leaders li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+}
+.live-leaders li span {
+  order: -1;
+  font: 750 20px var(--display);
+}
+.live-leaders li b {
+  margin-left: auto;
+}
+.live-leaders li:first-child,
+.live-podium li:first-child {
+  background: var(--yellow);
+  color: var(--night);
+}
+.live-leaders svg {
+  width: 50px;
+  height: 50px;
+  flex: none;
+}
+.live-podium {
+  align-items: end;
+  justify-content: center;
+}
+.live-podium li {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px;
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+}
+.live-podium li:nth-child(2) {
+  order: -1;
+  background: var(--sky);
+  color: var(--night);
+}
+.live-podium li:nth-child(3) {
+  background: #ffb59d;
+  color: var(--night);
+}
+.live-podium svg {
+  max-width: 100%;
+  height: auto;
+}
+.live-podium span {
+  font: 800 clamp(32px, 5vw, 64px) var(--display);
+}
+.live-podium li:first-child {
+  padding-bottom: 80px;
+}
+.live-podium li:nth-child(2) {
+  padding-bottom: 45px;
+}
+.live-last summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 14px 0;
+}
+.live-last .live-prompt h1 {
+  font-size: 22px;
+}
+.live-controls .dialog .live-ticket {
+  grid-template-columns: 1fr;
+}
+.live-controls .dialog .live-ticket > div:first-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.live-controls .dialog .live-ticket strong {
+  font-size: 13.5cqw;
+}
+@media (max-width: 680px) {
+  .live-ticket,
+  .live-options {
+    grid-template-columns: 1fr;
+  }
+  .live-ticket > div:first-child {
+    border-right: 0;
+    border-bottom: 2px dashed var(--night);
+  }
+  .live-ticket strong {
+    font-size: 13.5cqw;
+  }
+  .live-head {
+    gap: 10px;
+  }
+  .live-head .attempt-progress {
+    flex-basis: 100%;
+  }
+  .live-counter {
+    margin-right: auto;
+  }
+  .live-controls > .live-row > .button.primary {
+    width: 100%;
+    order: -1;
+  }
+  .live-controls > .live-row > button {
+    flex-grow: 1;
+  }
+  .live-option {
+    min-height: 72px;
+  }
+  .live-stage ol.live-podium {
+    gap: 5px;
+  }
+  .live-podium li {
+    padding: 8px 4px;
+    font-size: 12px;
+    gap: 5px;
+    box-shadow: 2px 2px var(--ink);
+    margin-right: 2px;
+  }
+  .live-podium li:first-child {
+    padding-bottom: 48px;
+  }
+  .live-podium li:nth-child(2) {
+    padding-bottom: 28px;
+  }
+  .live-leaders li {
+    padding: 8px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .live-leaders svg {
+    width: 34px;
+    height: 34px;
+  }
+}

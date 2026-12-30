@@ -1,0 +1,142 @@
+.join-page {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding-block: clamp(32px, 8vw, 100px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.join-panel {
+  width: min(100%, 530px);
+  padding: clamp(18px, 4vw, 36px);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: var(--bg);
+}
+.join-panel h1 {
+  font: 800 clamp(21px, 4vw, 32px)/1.25 var(--display);
+  margin: 0 0 8px;
+}
+.join-panel p,
+.launch p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+}
+.join-panel [role='alert'] {
+  color: var(--bad);
+}
+.join-key,
+.player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  color: var(--night);
+  background: var(--sky);
+}
+.join-key button {
+  text-decoration: underline;
+  font-weight: 750;
+}
+.player-row {
+  background: var(--hover);
+  color: var(--ink);
+  padding: 18px 12px;
+}
+.player-row .dialog-form {
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+}
+.player-row svg {
+  width: clamp(60px, 16vw, 104px);
+}
+.join-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+  padding-block: 18px;
+  border-block: 1px solid var(--line);
+}
+.join-rules dd {
+  text-align: right;
+  font-weight: 800;
+  margin: 0;
+}
+.lobby-seats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  max-height: 32vh;
+  overflow: auto;
+}
+.lobby-seats li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-weight: 750;
+  padding: 4px 10px;
+  background: var(--hover);
+  list-style: none;
+}
+.lobby-seats svg {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.invite-code {
+  display: grid;
+  gap: 6px;
+}
+.mode-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mode-picker label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 750;
+  border: 1px solid var(--line);
+  padding: 12px 4px;
+  cursor: pointer;
+}
+.mode-picker label:has(:checked) {
+  background: var(--sky);
+  color: var(--night);
+  border-color: var(--night);
+}
+.launch details {
+  border-top: 1px solid var(--line);
+}
+.launch summary {
+  font-weight: 800;
+  cursor: pointer;
+  padding: 14px 0 4px;
+}
+.launch details > div {
+  padding: 14px 2px 0;
+  gap: 8px;
+}
+@media (max-width: 430px) {
+  .mode-picker {
+    grid-template-columns: 1fr;
+  }
+  .mode-picker label {
+    justify-content: start;
+  }
+  .join-key {
+    flex-wrap: wrap;
+  }
+  .launch input[type='datetime-local'] {
+    max-width: 100%;
+  }
+}

@@ -1,0 +1,275 @@
+.quiz-navigation,
+.quiz-navigation button,
+.byline,
+.byline > span,
+.detail-actions,
+.quiz-sections h2,
+.selection-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quiz-navigation,
+.selection-count {
+  justify-content: space-between;
+}
+.quiz-navigation {
+  margin-bottom: 22px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.quiz-navigation button {
+  font-size: 14px;
+  min-height: 44px;
+}
+.quiz-navigation .back-link {
+  color: var(--ink);
+}
+.quiz-details,
+.quiz-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  gap: clamp(24px, 4vw, 60px);
+  overflow-wrap: anywhere;
+}
+.quiz-details {
+  align-items: center;
+  margin-bottom: 40px;
+}
+.detail-cover {
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--sky);
+  aspect-ratio: 1.6;
+}
+.detail-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.detail-body {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.detail-body h1 {
+  font-size: clamp(28px, 3vw, 46px);
+  line-height: 1.18;
+}
+.detail-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.detail-topics a {
+  font-size: 14px;
+  font-weight: 800;
+  border-radius: 4px;
+  background: var(--sky);
+  color: var(--night);
+  padding: 5px 10px;
+}
+.detail-topics a:hover {
+  background: var(--yellow);
+}
+.byline {
+  font-size: 14px;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-weight: 750;
+}
+.byline > span:first-child {
+  gap: 6px;
+}
+.detail-body p {
+  color: var(--muted);
+  white-space: pre-line;
+}
+.detail-actions {
+  flex-wrap: wrap;
+}
+.detail-actions .button,
+.detail-actions .bookmark {
+  min-height: 48px;
+  border-radius: 4px;
+}
+.detail-actions .bookmark[aria-pressed='true'] {
+  border-color: var(--night);
+}
+.detail-actions .button {
+  background: var(--yellow);
+  color: var(--night);
+  border-color: var(--night);
+}
+.detail-actions .button:hover {
+  background: var(--sky);
+}
+.detail-actions .bookmark {
+  width: 48px;
+  border: 2px solid currentColor;
+}
+.source,
+.quiz-sections p {
+  font-size: 15px;
+  color: var(--muted);
+}
+.source a,
+.quiz-sections a,
+.quiz-sections button:not(.button) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--focus);
+}
+.quiz-sections {
+  border-top: 2px solid var(--ink);
+  padding-top: 32px;
+}
+.quiz-sections h2 {
+  font-size: clamp(21px, 2vw, 28px);
+  margin-bottom: 20px;
+}
+.quiz-sections h2 .icon {
+  color: var(--night);
+  background: var(--sky);
+  padding: 7px;
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+}
+.quiz-sections section + section .icon {
+  background: var(--yellow);
+}
+.play-rules {
+  margin: 0 0 16px;
+}
+.play-rules div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: baseline;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 15px;
+}
+.play-rules dd {
+  text-align: right;
+  font-weight: 800;
+  margin: 0;
+}
+.leaderboard {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+  text-align: left;
+}
+.leaderboard :is(th, td) {
+  padding: 10px 3px;
+  border-bottom: 1px solid var(--line);
+}
+.leaderboard thead {
+  font-size: 13px;
+  color: var(--muted);
+}
+.leaderboard tr > *:not(:nth-child(2)) {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center;
+}
+.leaderboard tr > *:nth-child(2) {
+  padding-left: 12px;
+}
+.leaderboard tr > *:last-child {
+  padding-left: 12px;
+  text-align: right;
+}
+.leaderboard tbody span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  font-weight: 800;
+}
+.leaderboard tbody tr:first-child span {
+  background: var(--yellow);
+  color: var(--night);
+  border-radius: 50%;
+}
+.copy-questions {
+  overflow: auto;
+  max-height: 38dvh;
+  padding: 4px;
+}
+.copy-questions label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+}
+.copy-questions input {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  accent-color: var(--focus);
+}
+.selection-count {
+  font-size: 14px;
+}
+.report-form label {
+  display: grid;
+  gap: 8px;
+  font-weight: 750;
+}
+.report-form :is(select, textarea) {
+  width: 100%;
+  min-width: 0;
+  font-weight: 500;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1.5px solid var(--ink);
+  padding: 9px;
+}
+@media (max-width: 800px) {
+  .quiz-details,
+  .quiz-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quiz-details {
+    margin-bottom: 26px;
+  }
+  .detail-cover {
+    aspect-ratio: 2.1;
+  }
+  .detail-body {
+    gap: 14px;
+  }
+  .quiz-navigation {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .detail-actions .button {
+    flex: 1;
+    font-size: 14px;
+    gap: 6px;
+    padding: 8px;
+  }
+  .quiz-navigation,
+  .quiz-navigation button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .leaderboard,
+  .play-rules div {
+    font-size: 13px;
+  }
+  .leaderboard thead {
+    font-size: 11px;
+  }
+  .leaderboard tr > *:last-child,
+  .leaderboard tr > *:nth-child(2) {
+    padding-left: 4px;
+  }
+}

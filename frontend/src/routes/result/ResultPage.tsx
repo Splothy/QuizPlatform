@@ -1,5 +1,6 @@
+import { pageTitle } from '../../shared/brand'
 import { Link, Navigate, useOutletContext } from 'react-router'
-import type { QuizDetails } from '../../shared/types/quiz'
+import type { QuizDetails } from '../quiz/previewQuery'
 import { useQuizSession } from '../../shared/features/quiz-session/quizContext'
 import Icon from '../../shared/components/Icon'
 
@@ -8,7 +9,7 @@ export default function ResultPage() {
   const answers = useQuizSession((session) =>
     session?.finished && session.quizId === quiz.id ? session.answers : null,
   )
-  if (!answers) return <Navigate to=".." replace />
+  if (!answers) return <Navigate to="../play" replace />
 
   const total = quiz.questions.length
   const correct = quiz.questions.filter((question) =>
@@ -19,7 +20,7 @@ export default function ResultPage() {
 
   return (
     <section className="panel result">
-      <title>{`Результат · ${quiz.title} · QuizPlatform`}</title>
+      <title>{pageTitle(`Результат · ${quiz.title}`)}</title>
       <Icon name="trophy" />
       <h1
         tabIndex={-1}
@@ -27,7 +28,7 @@ export default function ResultPage() {
           node?.focus()
         }}
       >
-        Результат квізу
+        Результат перегляду
       </h1>
       <p>{quiz.title}</p>
       <strong>{Math.round((correct / total) * 100)}%</strong>

@@ -1,18 +1,29 @@
-import type { IconName } from './components/Icon'
+import type { QuizListItem } from './types/quiz'
 
-type Topic = { icon: IconName; cover: string }
+const covers = new Map([
+  ['Веброзробка', 'react'],
+  ['Технології', 'react'],
+  ['Географія', 'globe'],
+  ['Наука', 'space'],
+  ['Космос', 'space'],
+  ['Історія', 'history'],
+  ['Кіно', 'movies'],
+  ['Спорт', 'sport'],
+])
 
-const topics: Record<string, Topic> = {
-  Веброзробка: { icon: 'code', cover: 'react' },
-  Географія: { icon: 'globe', cover: 'globe' },
-  Наука: { icon: 'flask', cover: 'space' },
-  Історія: { icon: 'temple', cover: 'history' },
-  Кіно: { icon: 'movie', cover: 'movies' },
-  Спорт: { icon: 'trophy', cover: 'sport' },
-}
-
-export function getTopic(name: string): Topic {
-  return Object.hasOwn(topics, name)
-    ? topics[name]
-    : { icon: 'grid', cover: 'default' }
+export function quizCover(
+  quiz: Pick<QuizListItem, 'id' | 'coverId'>,
+  topics: string[],
+) {
+  if (quiz.coverId)
+    return (
+      '/api/quizzes/' +
+      encodeURIComponent(quiz.id) +
+      '/media/' +
+      encodeURIComponent(quiz.coverId)
+    )
+  const cover = topics.includes('Історія')
+    ? 'history'
+    : topics.map((name) => covers.get(name)).find(Boolean)
+  return cover ? '/covers/' + cover + '.jpg' : '/covers/default.svg'
 }

@@ -1,0 +1,100 @@
+.chart {
+  margin: 22px 4px 28px 0;
+  padding: clamp(14px, 2vw, 24px);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px var(--ink);
+}
+.chart h2 {
+  margin: 0;
+  font-size: clamp(16px, 2vw, 21px);
+}
+.chart .adm-tools,
+.chart-current,
+.chart-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.chart-current {
+  margin-block: 12px 18px;
+  font-weight: 800;
+}
+.chart-current strong {
+  background: var(--yellow);
+  color: var(--night);
+  border: 1.5px solid var(--night);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font: 700 19px var(--display);
+}
+.chart-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.chart-axis {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  justify-content: space-between;
+  margin-block: -10px;
+}
+.chart-surface {
+  height: 180px;
+  position: relative;
+  cursor: crosshair;
+  margin-right: 5px;
+}
+.chart-surface svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart-surface i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  background: var(--yellow);
+  border: 2px solid var(--night);
+  pointer-events: none;
+}
+.chart-labels {
+  grid-column: 2;
+}
+.chart-plot input {
+  width: 100%;
+  height: 30px;
+  margin: 5px 0 0;
+  accent-color: var(--focus);
+  cursor: pointer;
+}
+.chart-empty {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+.chart details {
+  margin-block-start: 12px;
+}
+.adm-body dl.ranked > div {
+  position: relative;
+  padding-bottom: 15px;
+  border: 0;
+}
+.ranked dd span {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  height: 7px;
+  border-radius: 8px;
+  background: var(--sky);
+}
+.ranked div:first-child dd span {
+  background: var(--yellow);
+}

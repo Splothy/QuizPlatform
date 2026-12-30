@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import type { QuizDetails } from '../../../shared/types/quiz'
+import type { QuizDetails } from '../../quiz/previewQuery'
 import {
   useQuizDispatch,
   useQuizSession,
@@ -57,7 +57,7 @@ export default function QuizGame({ quiz, progress }: Props) {
   if (!current) return null
   const { questionId, selected, last } = current
   const question = quiz.questions.find((item) => item.id === questionId)
-  if (!question) return <Navigate to=".." replace />
+  if (!question) return <Navigate to="/" replace />
   const locked = selected !== undefined
   const correctId =
     locked && quiz.settings.showCorrectAnswers

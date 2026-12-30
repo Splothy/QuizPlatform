@@ -1,70 +1,141 @@
 import { z } from 'zod'
-import type { CreateQuizRequest } from '../../shared/types/quiz'
-
-const chooseAnswer = 'Позначте правильну відповідь.'
-
-export const quizSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(3, 'Введіть щонайменше 3 символи.')
-    .max(255, 'Максимум 255 символів.'),
-  description: z
-    .string()
-    .trim()
-    .min(3, 'Введіть щонайменше 3 символи.')
-    .max(500, 'Максимум 500 символів.'),
-  categoryIds: z.array(z.string()).min(1, 'Оберіть хоча б одну категорію.'),
-  timeLimit: z
-    .string()
-    .refine(
-      (value) =>
-        value === '' ||
-        (/^\d+$/.test(value) &&
-          Number(value) > 0 &&
-          Number(value) <= 2147483647),
-      'Введіть додатне ціле число секунд або залиште поле порожнім.',
-    ),
-  shuffleQuestions: z.boolean(),
-  showCorrectAnswers: z.boolean(),
-  questions: z
-    .array(
-      z.object({
-        text: z.string().trim().min(1, 'Введіть запитання.'),
-        answers: z
-          .array(z.string().trim().min(1, 'Введіть відповідь.'))
-          .length(4),
-        correct: z
-          .string({ error: chooseAnswer })
-          .regex(/^[0-3]$/, chooseAnswer),
-      }),
-    )
-    .min(1),
-})
-
-export type QuizFormValues = z.infer<typeof quizSchema>
-
-export function emptyQuestion() {
-  return { text: '', answers: ['', '', '', ''], correct: '' }
+import { image } from '../library/libraryApi'
+export const kinds = {
+  single: 'Один варіант',
+  multiple: 'Кілька варіантів',
+  boolean: 'Правда чи неправда',
+  text: 'Текстова відповідь',
+  order: 'Порядок',
+  matching: 'Відповідності',
+  poll: 'Опитування',
 }
-
-export function toRequest(values: QuizFormValues): CreateQuizRequest {
+export const penalties = {
+  none: 'Без штрафу',
+  proportional: 'Пропорційний',
+  zero: 'Обнулити бали',
+  custom: 'Власний відсоток',
+}
+export const kindSchema = z.enum([
+  'single',
+  'multiple',
+  'boolean',
+  'text',
+  'order',
+  'matching',
+  'poll',
+])
+export const penaltySchema = z.enum(['none', 'proportional', 'zero', 'custom'])
+const rules = z.object({
+  points: z.int(),
+  seconds: z.int(),
+  partial: z.boolean(),
+  penalty: penaltySchema,
+  percent: z.number(),
+  totalSeconds: z.int(),
+  shuffleQuestions: z.boolean(),
+  shuffleAnswers: z.boolean(),
+  showAnswers: z.boolean(),
+})
+const option = z.object({
+  id: z.guid(),
+  text: z.string().nullable(),
+  image: image.nullable(),
+  correct: z.boolean(),
+  match: z.string().nullable(),
+})
+const question = z.object({
+  id: z.guid(),
+  type: kindSchema,
+  text: z.string().nullable(),
+  image: image.nullable(),
+  options: z.array(option).nullable(),
+  accepted: z.array(z.string()).nullable(),
+  caseSensitive: z.boolean(),
+  points: z.int().nullable(),
+  seconds: z.int().nullable(),
+  partial: z.boolean().nullable(),
+  penalty: penaltySchema.nullable(),
+  percent: z.number().nullable(),
+  anonymous: z.boolean(),
+  singleChoice: z.boolean(),
+})
+export const quizSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  categoryIds: z.array(z.string()),
+  cover: image.nullable(),
+  defaults: rules,
+  questions: z.array(question),
+})
+export const draftSchema = z.object({
+  id: z.guid(),
+  revision: z.int(),
+  publishedId: z.guid().nullable(),
+  document: quizSchema,
+})
+export type Draft = z.infer<typeof draftSchema>
+export type QuizDocument = Draft['document']
+export type Rules = QuizDocument['defaults']
+export type Question = QuizDocument['questions'][number]
+export type Kind = Question['type']
+export type Option = z.infer<typeof option>
+export function newOption(text = ''): Option {
   return {
-    title: values.title,
-    description: values.description,
-    categoryIds: values.categoryIds,
-    settings: {
-      timeLimitSeconds:
-        values.timeLimit === '' ? null : Number(values.timeLimit),
-      shuffleQuestions: values.shuffleQuestions,
-      showCorrectAnswers: values.showCorrectAnswers,
-    },
-    questions: values.questions.map((question) => ({
-      text: question.text,
-      answers: question.answers.map((text, index) => ({
-        text,
-        isCorrect: index === Number(question.correct),
-      })),
-    })),
+    id: crypto.randomUUID(),
+    text,
+    image: null,
+    correct: false,
+    match: null,
   }
+}
+export function newQuestion(type: Kind): Question {
+  const labels =
+    type === 'boolean'
+      ? ['Правда', 'Неправда']
+      : type === 'matching' || type === 'order'
+        ? ['', '']
+        : ['', '', '', '']
+  return {
+    id: crypto.randomUUID(),
+    type,
+    text: '',
+    image: null,
+    options: type === 'text' ? null : labels.map(newOption),
+    accepted: type === 'text' ? [''] : null,
+    caseSensitive: false,
+    points: null,
+    seconds: null,
+    partial: null,
+    penalty: null,
+    percent: null,
+    anonymous: false,
+    singleChoice: false,
+  }
+}
+export function startQuiz(): QuizDocument {
+  return {
+    title: '',
+    description: '',
+    cover: null,
+    categoryIds: [],
+    defaults: {
+      points: 1000,
+      seconds: 0,
+      partial: false,
+      penalty: 'none',
+      percent: 0,
+      totalSeconds: 0,
+      shuffleQuestions: false,
+      shuffleAnswers: false,
+      showAnswers: true,
+    },
+    questions: [newQuestion('single')],
+  }
+}
+export function move<T>(items: T[], from: number, to: number) {
+  if (to < 0 || to >= items.length || from < 0 || from >= items.length)
+    return items
+  const next = items.slice()
+  next.splice(to, 0, ...next.splice(from, 1))
+  return next
 }

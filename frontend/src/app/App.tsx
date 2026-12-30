@@ -5,7 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import { createRoutes } from './routes'
 
 const queryClient = createQueryClient()
-const router = createBrowserRouter(createRoutes())
+const router = createBrowserRouter(createRoutes(queryClient))
 
 export default function App() {
   return (

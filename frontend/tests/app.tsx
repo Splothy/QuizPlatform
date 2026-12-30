@@ -8,7 +8,9 @@ import { createRoutes } from '../src/app/routes'
 
 export function renderApp(url = '/') {
   const client = createQueryClient()
-  const router = createMemoryRouter(createRoutes(), { initialEntries: [url] })
+  const router = createMemoryRouter(createRoutes(client), {
+    initialEntries: [url],
+  })
   render(
     <StrictMode>
       <QueryClientProvider client={client}>

@@ -13,7 +13,7 @@ export default function QuizMetadata({ count, seconds }: Props) {
       </span>
       <span>
         <Icon name="timer" />
-        {seconds === null ? 'Без таймера' : seconds + ' с / питання'}
+        {seconds === null ? 'Без таймера' : Math.ceil(seconds / 60) + ' хв'}
       </span>
     </span>
   )

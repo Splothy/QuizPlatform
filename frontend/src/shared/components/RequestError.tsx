@@ -1,13 +1,20 @@
+import { pageTitle } from '../brand'
 import { ZodError } from 'zod'
 import { HttpError } from '../api/httpClient'
 
-type Props = { error: unknown; onRetry: () => void }
+type Props = { error: unknown; onRetry: () => void; inline?: boolean }
 
-export default function RequestError({ error, onRetry }: Props) {
+export default function RequestError({ error, onRetry, inline }: Props) {
   return (
     <section className="empty">
-      <title>Не вдалося завантажити дані · QuizPlatform</title>
-      <h1>Не вдалося завантажити дані</h1>
+      {inline ? (
+        <h3>Не вдалося завантажити каталог</h3>
+      ) : (
+        <>
+          <title>{pageTitle('Не вдалося завантажити дані')}</title>
+          <h1>Не вдалося завантажити дані</h1>
+        </>
+      )}
       <p role="alert">
         {error instanceof HttpError
           ? error.message

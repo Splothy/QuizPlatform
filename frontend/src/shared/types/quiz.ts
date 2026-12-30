@@ -1,69 +1,38 @@
 import { z } from 'zod'
 
-const categorySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  createdAt: z.string(),
-})
+const categorySchema = z.object({ id: z.string(), name: z.string() })
+export const categoriesSchema = z.array(categorySchema)
+export type Category = z.infer<typeof categorySchema>
 
-export const categoriesSchema = z.array(
-  categorySchema.extend({
-    quizzes: z.array(z.object({ id: z.string(), title: z.string() })),
-  }),
-)
-
-const quizSchema = z.object({
+const cardSchema = z.object({
   id: z.string(),
   title: z.string(),
   description: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string().nullable(),
-  settings: z.object({
-    timeLimitSeconds: z.int().positive().nullable(),
-    shuffleQuestions: z.boolean().nullable(),
-    showCorrectAnswers: z.boolean().nullable(),
-  }),
-})
-
-export const createdQuizSchema = quizSchema.extend({
+  nickname: z.string(),
   categoryIds: z.array(z.string()),
+  coverId: z.string().nullable(),
+  questionCount: z.int().nonnegative(),
+  durationSeconds: z.int().nonnegative().nullable(),
+  allowCopy: z.boolean(),
+  bookmarked: z.boolean(),
 })
 
-const quizWithCategories = quizSchema.extend({
-  categories: z.array(categorySchema),
+export const quizListSchema = z.object({
+  items: z.array(cardSchema.extend({ popularity: z.int().nonnegative() })),
+  total: z.int().nonnegative(),
+  pageNumber: z.int().positive(),
+  pageSize: z.int().positive(),
+})
+export const quizCardSchema = cardSchema.extend({
+  versionId: z.string(),
+  visibility: z.enum(['private', 'unlisted', 'public']),
+  maxPoints: z.int().nonnegative(),
+  variant: z.int().positive(),
+  sourceId: z.string().nullable(),
+  sourceTitle: z.string().nullable(),
+  sourceAuthor: z.string().nullable(),
 })
 
-export const quizListSchema = z.array(
-  quizWithCategories.extend({ questionCount: z.int().nonnegative() }),
-)
-
-export const quizDetailsSchema = quizWithCategories.extend({
-  questions: z.array(
-    z.object({
-      id: z.string(),
-      text: z.string(),
-      answers: z.array(
-        z.object({
-          id: z.string(),
-          text: z.string(),
-          isCorrect: z.boolean(),
-        }),
-      ),
-    }),
-  ),
-})
-
-export type Category = z.infer<typeof categorySchema>
-export type QuizListItem = z.infer<typeof quizListSchema>[number]
-export type QuizDetails = z.infer<typeof quizDetailsSchema>
-
-export type CreateQuizRequest = {
-  title: string
-  description: string
-  categoryIds: string[]
-  settings: QuizDetails['settings']
-  questions: {
-    text: string
-    answers: { text: string; isCorrect: boolean }[]
-  }[]
-}
+export type QuizPage = z.infer<typeof quizListSchema>
+export type QuizListItem = QuizPage['items'][number]
+export type QuizCardData = z.infer<typeof quizCardSchema>

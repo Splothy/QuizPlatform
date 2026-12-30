@@ -1,101 +1,165 @@
-import { useQuery } from '@tanstack/react-query'
-import { useOutletContext } from 'react-router'
-import type { SearchContext } from '../../app/RootLayout'
-import { categoriesQuery, quizzesQuery } from '../../shared/api/quizzesApi'
+import { useRef } from 'react'
+import { pageTitle } from '../../shared/brand'
 import RequestError from '../../shared/components/RequestError'
-import { useLocalStorage } from '../../shared/hooks/useLocalStorage'
+import Pagination from '../../shared/components/Pagination'
+import Icon from '../../shared/components/Icon'
+import SearchBar from '../../app/SearchBar'
 import CategoryFilter from './components/CategoryFilter'
+import Hero from './components/Hero'
 import QuizList from './components/QuizList'
+import { useCatalog } from './useCatalog'
+import './catalog.css'
 
 export default function QuizzesPage() {
-  const { search, setSearch } = useOutletContext<SearchContext>()
-  const [savedCategory, setCategoryId] = useLocalStorage('quizzes.category')
-  const quizzesRequest = useQuery(quizzesQuery)
-  const categoriesRequest = useQuery(categoriesQuery)
-
-  if (quizzesRequest.isError || categoriesRequest.isError) {
-    function retry() {
-      if (quizzesRequest.isError) void quizzesRequest.refetch()
-      if (categoriesRequest.isError) void categoriesRequest.refetch()
-    }
-    return (
-      <RequestError
-        error={quizzesRequest.error ?? categoriesRequest.error}
-        onRetry={retry}
-      />
-    )
+  const catalog = useRef<HTMLElement>(null)
+  const {
+    search,
+    categories,
+    quizzes,
+    filters,
+    filtered,
+    reset,
+    apply,
+    goToPage,
+    selected,
+    saved,
+    toggleSaved,
+    emptyBookmarks,
+    accountId,
+    session,
+  } = useCatalog()
+  const data = quizzes.data
+  const { min, max, untimed } = filters
+  const duration = untimed
+    ? 'Без таймера'
+    : min && max
+      ? min + '–' + max + ' хв'
+      : min
+        ? 'Від ' + min + ' хв'
+        : max
+          ? 'До ' + max + ' хв'
+          : ''
+  function retry() {
+    if (session.isError) void session.refetch()
+    if (quizzes.isError) void quizzes.refetch()
+    if (categories.isError) void categories.refetch()
   }
-
-  if (quizzesRequest.isPending || categoriesRequest.isPending)
-    return (
-      <p className="empty" role="status">
-        <title>Каталог квізів · QuizPlatform</title>
-        Завантаження каталогу…
-      </p>
-    )
-
-  const quizzes = quizzesRequest.data
-  const categories = categoriesRequest.data
-  const categoryId = categories.some(
-    (category) => category.id === savedCategory,
-  )
-    ? savedCategory
-    : ''
-  const query = search.trim().toLocaleLowerCase('uk')
-  const filteredQuizzes = quizzes.filter(
-    (quiz) =>
-      quiz.title.toLocaleLowerCase('uk').includes(query) &&
-      (!categoryId ||
-        quiz.categories.some((category) => category.id === categoryId)),
-  )
-
-  function resetFilters() {
-    setSearch('')
-    setCategoryId('')
-  }
-
   return (
     <>
-      <title>Каталог квізів · QuizPlatform</title>
-      <div className="catalog-heading">
-        <h1>
-          Каталог квізів
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 38 36"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="5"
-            strokeLinecap="round"
-          >
-            <path d="M4 15 8 3M14 21 28 8M20 31l15-3" />
-          </svg>
-        </h1>
-        <span className="count" role="status">
-          Знайдено: <strong>{filteredQuizzes.length}</strong>
-        </span>
-      </div>
-      <CategoryFilter
-        categories={categories}
-        value={categoryId}
-        onChange={setCategoryId}
-      />
-      {filteredQuizzes.length > 0 ? (
-        <QuizList quizzes={filteredQuizzes} />
-      ) : (
-        <section className="empty">
-          <h2>
-            {quizzes.length
-              ? 'Квізів не знайдено'
-              : 'У каталозі ще немає квізів'}
-          </h2>
-          {quizzes.length > 0 && (
-            <button type="button" onClick={resetFilters}>
+      <title>{pageTitle('Каталог квізів')}</title>
+      <Hero />
+      <section
+        className="container catalog"
+        id="catalog"
+        ref={catalog}
+        tabIndex={-1}
+        aria-labelledby="catalog-title"
+      >
+        <div className="catalog-heading">
+          <h2 id="catalog-title">Каталог квізів</h2>
+          <div className="catalog-tools">
+            <SearchBar {...search} />
+            <CategoryFilter
+              categories={categories.data ?? []}
+              value={filters}
+              onChange={apply}
+            />
+            <button
+              className="icon-button saved-filter"
+              type="button"
+              onClick={toggleSaved}
+              aria-label="Збережені квізи"
+              title="Збережені квізи"
+              aria-pressed={saved}
+            >
+              <Icon name="bookmark" />
+            </button>
+          </div>
+        </div>
+        <div className="catalog-summary">
+          <span role="status">
+            {saved ? 'Збережені' : 'Популярні за 7 днів'}
+            {emptyBookmarks ? ' · 0' : data ? ' · ' + data.total : ''}
+          </span>
+          {selected.map((c) => (
+            <button
+              key={c.id}
+              onClick={() =>
+                apply({
+                  ...filters,
+                  ids: filters.ids.filter((id) => id !== c.id),
+                })
+              }
+              aria-label={'Прибрати тему ' + c.name}
+            >
+              {c.name}
+              <Icon name="close" />
+            </button>
+          ))}
+          {duration && (
+            <button
+              onClick={() =>
+                apply({ ...filters, min: null, max: null, untimed: false })
+              }
+              aria-label="Прибрати тривалість"
+            >
+              {duration}
+              <Icon name="close" />
+            </button>
+          )}
+          {filtered && (
+            <button className="reset-filters" type="button" onClick={reset}>
               Скинути фільтри
             </button>
           )}
-        </section>
-      )}
+        </div>
+        {emptyBookmarks ? (
+          <div className="empty">
+            <h3>Ще немає закладок</h3>
+            <button onClick={toggleSaved}>До всіх квізів</button>
+          </div>
+        ) : quizzes.isError || categories.isError || session.isError ? (
+          <RequestError
+            inline
+            error={quizzes.error ?? categories.error ?? session.error}
+            onRetry={retry}
+          />
+        ) : !data || !categories.data ? (
+          <p className="empty" role="status">
+            Завантаження каталогу…
+          </p>
+        ) : (
+          <>
+            {data.items.length ? (
+              <QuizList
+                quizzes={data.items}
+                categories={categories.data}
+                accountId={accountId}
+              />
+            ) : (
+              <div className="empty">
+                <h3>
+                  {filtered
+                    ? 'Квізів не знайдено'
+                    : saved
+                      ? 'Немає доступних закладок'
+                      : 'У каталозі ще немає квізів'}
+                </h3>
+                {saved && <button onClick={toggleSaved}>До всіх квізів</button>}
+              </div>
+            )}
+            <Pagination
+              page={data.pageNumber}
+              pages={Math.ceil(data.total / data.pageSize)}
+              onChange={(page) => {
+                goToPage(page)
+                catalog.current?.focus({ preventScroll: true })
+                catalog.current?.scrollIntoView?.()
+              }}
+            />
+          </>
+        )}
+      </section>
     </>
   )
 }

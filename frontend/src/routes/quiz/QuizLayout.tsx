@@ -1,6 +1,7 @@
+import { pageTitle } from '../../shared/brand'
 import { useQuery } from '@tanstack/react-query'
 import { Outlet, useParams } from 'react-router'
-import { quizQuery } from '../../shared/api/quizzesApi'
+import { previewQuery } from './previewQuery'
 import { HttpError } from '../../shared/api/httpClient'
 import QuizProvider from '../../shared/features/quiz-session/QuizProvider'
 import NotFoundPage from '../../shared/components/NotFoundPage'
@@ -8,16 +9,16 @@ import RequestError from '../../shared/components/RequestError'
 
 export default function QuizLayout() {
   const { quizId = '' } = useParams()
-  const request = useQuery(quizQuery(quizId))
+  const request = useQuery(previewQuery(quizId))
 
   if (request.isPending)
     return (
       <p className="empty" role="status">
-        <title>Завантаження квізу · QuizPlatform</title>
+        <title>{pageTitle('Завантаження квізу')}</title>
         Завантаження квізу…
       </p>
     )
-  if (request.isError && !request.data) {
+  if (request.isError) {
     const { error, refetch } = request
     if (
       error instanceof HttpError &&

@@ -1,32 +1,39 @@
-# Quiz Platform
+# Quiboo
 
-Навчальний проєкт із React. Цільовий рівень — **A**. У цьому репозиторії є [фронтенд](frontend/) та [ASP.NET Core API](src/Api/).
+Платформа для створення квізів, самостійного проходження та ігор наживо. У цьому репозиторії є [фронтенд на React](frontend/) та [ASP.NET Core API](src/Api/API.md).
 
-**[Відкрити каталог квізів на Vercel](https://quiz-platform-lemon-kappa.vercel.app/)**
+**[Відкрити Quiboo на Vercel](https://quiz-platform-lemon-kappa.vercel.app/)**
 
 Після простою перший запит до API може тривати до хвилини, поки Render запускає сервер.
 
-## Демонстраційні квізи
+## Розгортання на Render Free
 
-У кожному квізі п’ять запитань. Відкрий квіз і натисни «Почати квіз».
-
-- [Основи React](https://quiz-platform-lemon-kappa.vercel.app/quizzes/5ac36b8b-1a81-4276-b5dd-a13de26acd6d) — по 20 секунд на запитання.
-- [Столиці Європи](https://quiz-platform-lemon-kappa.vercel.app/quizzes/8249cf76-6538-4914-a0c2-f4fb3108186a) — випадковий порядок запитань, результат наприкінці.
-- [HTML і CSS](https://quiz-platform-lemon-kappa.vercel.app/quizzes/a9c0579a-0229-4055-a0d7-14b9bc59e013) — без таймера, з показом правильної відповіді після кожного вибору.
+1. Зроби резервну копію PostgreSQL. Під час запуску API застосовує міграції. Квізи навчальної версії стануть приватними чернетками SuperAdmin.
+2. Для Docker-сервісу задай `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection`, `DataProtection__Certificate`, `DataProtection__Password` та `Cors__AllowedOrigins__0` з точною адресою сайту на Vercel. Збережи сертифікат і пароль для наступних запусків. Для перевірки готовності використовуй `/health/ready`.
+3. У Vercel задай корінь `frontend` і `API_ORIGIN` з адресою Render. Запити до `/api` проходять через Vercel. SignalR підключається напряму до `/hubs/live`.
+4. Для активації власника, реєстрації поштою і входу через Google див. [налаштування акаунтів](src/Api/ACCOUNTS.md). Для постійного зберігання зображень налаштуй [R2](src/Api/EDITOR.md). Файлова система Render Free тимчасова.
 
 ## Локальний запуск фронтенду
 
-Спершу запусти [PostgreSQL і API](#локальний-запуск). Для нової бази можна додати дві категорії й два квізи за допомогою [Api.http](src/Api/Api.http). Потім у другому терміналі з кореня репозиторію запусти клієнт. Потрібен Node.js з npm, перевірено на Node.js 24.
+Для тестування Quiboo запусти [API з профілем quiboo](src/Api/ACCOUNTS.md#локальний-запуск) на окремій локальній базі `quiboo_dev`. Сервер автоматично застосує міграції. Тестові листи для [реєстрації](https://localhost:5173/register) та відновлення пароля у Windows шукай в `%LOCALAPPDATA%\Quiboo\Mail`. Для Google потрібні окремі налаштування OAuth. У другому терміналі з кореня репозиторію виконай команди з Node.js 24 та SDK .NET 10.
 
 ```powershell
 cd frontend
 npm ci
-npm run dev -- --host 127.0.0.1 --strictPort
+npm run dev -- --strictPort
 ```
 
-Відкрий [каталог](http://127.0.0.1:5173/). Клієнт звертається до `http://localhost:5017`. Для іншої адреси скопіюй [frontend/.env.example](frontend/.env.example) у `frontend/.env.local`, зміни `VITE_API_URL` і перезапусти Vite. У змінні Vite не записуй секретів.
+Відкрий [каталог](https://localhost:5173/). Запускай [Vite](https://vite.dev/config/server-options#server-https) та API під одним користувачем із довіреним [сертифікатом розробки ASP.NET Core](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-dev-certs). Vite автоматично завантажує цей сертифікат, видаляє тимчасові файли після читання й перевіряє TLS при передачі `/api/*` на `https://localhost:7015`. Після заміни сертифіката перезапусти обидва сервери. Для іншої адреси API скопіюй [frontend/.env.example](frontend/.env.example) у `frontend/.env.local`, зміни `API_ORIGIN` і перезапусти Vite.
+
+Публічний каталог показує опубліковані квізи. У новій базі він може бути порожнім. Створення квізів потребує входу.
+
+Для [конфігурації Vercel](https://vercel.com/docs/project-configuration/vercel-ts) кореневою папкою є `frontend`. До розгортання задай `API_ORIGIN` як HTTPS-адресу сумісного бекенду без шляху й кінцевого слеша. [Правило для API](frontend/vercel.ts) стоїть перед маршрутом SPA. Якщо `API_ORIGIN` відсутня, збірка використовує наявну змінну `VITE_API_URL`. Налаштування проксі й cookie описані в [контрактах API](src/Api/API.md).
+
+Для статистики відвідувань увімкни [Web Analytics](https://vercel.com/docs/analytics/quickstart) у проєкті Vercel до розгортання. Збірка перевіряє системну змінну `VERCEL_ENV=production`. У локальній розробці й попередньому перегляді відстеження вимкнено. Навіть у production скрипт завантажується лише після згоди на одній із чотирьох сторінок (`/`, `/privacy`, `/cookies`, `/terms`). Внутрішні графіки в `/admin/analytics` використовують агреговані дані ігор із власного API.
 
 ## Створення та проходження квізів · рівень A
+
+Нижче описана попередня навчальна версія. Для поточного підключення користуйся розділом локального запуску фронтенду вище.
 
 **Підсумок E.** React 19, Vite 8 та TypeScript у строгому режимі. Пошук за назвою можна поєднати з вибором категорії. Натисни `/`, щоб перейти до пошуку. Фільтри зберігаються через `useEffect` у localStorage. Результати обчислюються під час рендерингу. Компоненти отримують дані й обробники через props.
 
@@ -252,7 +259,7 @@ Quiz Platform — REST API для керування вікторинами, з�
 
 У Development дозволено CORS з `http://localhost:5173` і `http://127.0.0.1:5173`. Для публічного API задай `Cors__AllowedOrigins__0` рівним точному HTTPS origin сайту без завершального слеша.
 
-Після підготовки даних для публічного демо встанови `PublicDemo=true`. Доступні тільки `GET /categories`, `GET /quizzes`, `GET /quizzes/{id}` та `POST /quizzes`. Інші дії контролерів повертають 403. Публічне створення доступне будь-кому, тому використовуй окрему демонстраційну БД. За замовчуванням обмеження вимкнене.
+Режим `PublicDemo` вимкнений. Поза Development обов'язково налаштуй [захист ключів Data Protection](src/Api/ACCOUNTS.md) до старту API.
 
 ## Інтеграційні тести
 
