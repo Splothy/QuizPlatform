@@ -4,7 +4,6 @@ using Amazon.S3.Model;
 using Application.Quizzes.Editor;
 using Domain.Quizzes.Editor;
 using Infrastructure.Settings;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using SkiaSharp;
 
@@ -31,23 +30,21 @@ public sealed class LocalMediaStore(IOptions<FileStorageSettings> settings) : IM
     }
 }
 
-public sealed class R2MediaStore : IMediaStore, IDisposable
+public sealed class S3MediaStore : IMediaStore, IDisposable
 {
     private readonly AmazonS3Client client;
     private readonly string bucket;
 
-    public R2MediaStore(IConfiguration configuration)
+    public S3MediaStore(MediaStorageSettings settings) : this(settings, null) { }
+
+    internal S3MediaStore(MediaStorageSettings settings, HttpClientFactory? http)
     {
-        string Required(string key) => configuration["R2:" + key] is { Length: > 0 } value
-            ? value : throw new InvalidOperationException($"Missing R2:{key}.");
-        var account = Required("AccountId");
-        if (account.Length != 32 || !account.All(char.IsAsciiHexDigit))
-            throw new InvalidOperationException("Invalid R2 AccountId.");
-        bucket = Required("Bucket");
-        client = new AmazonS3Client(new BasicAWSCredentials(Required("AccessKeyId"), Required("SecretAccessKey")),
+        bucket = settings.Bucket ?? throw new InvalidOperationException("Missing storage bucket.");
+        client = new AmazonS3Client(settings.Credentials,
             new AmazonS3Config
             {
-                ServiceURL = $"https://{account}.r2.cloudflarestorage.com", AuthenticationRegion = "auto",
+                ServiceURL = settings.ServiceUrl, AuthenticationRegion = settings.Region,
+                HttpClientFactory = http,
                 ForcePathStyle = true, RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
                 ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
             });

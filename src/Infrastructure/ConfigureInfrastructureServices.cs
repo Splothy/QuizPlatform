@@ -75,8 +75,10 @@ public static class ConfigureInfrastructureServices
         services.AddScoped<IMediaCleanup>(provider => provider.GetRequiredService<MediaCleanup>());
         services.AddScoped<QuizEditor>();
         services.AddScoped<IQuizEditor>(provider => provider.GetRequiredService<QuizEditor>());
-        if (configuration.GetSection("R2").Exists())
-            services.AddSingleton<IMediaStore, R2MediaStore>();
+        var mediaStorage = new MediaStorageSettings(configuration);
+        services.AddSingleton(mediaStorage);
+        if (mediaStorage.ServiceUrl != null)
+            services.AddSingleton<IMediaStore, S3MediaStore>();
         else
             services.AddSingleton<IMediaStore, LocalMediaStore>();
         services.AddSingleton<AnalyticsCache>();

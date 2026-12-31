@@ -66,11 +66,11 @@ public sealed class RuntimeResourceTests
     public async Task Object_reads_require_the_entire_file_and_bound_the_buffer()
     {
         using var input = new MemoryStream([1, 2, 3]);
-        await Assert.ThrowsAsync<IOException>(() => R2MediaStore.ReadImageAsync(input, -1, default));
-        await Assert.ThrowsAsync<IOException>(() => R2MediaStore.ReadImageAsync(input, long.MaxValue, default));
-        Assert.Equal(input.ToArray(), await R2MediaStore.ReadImageAsync(input, 3, default));
+        await Assert.ThrowsAsync<IOException>(() => S3MediaStore.ReadImageAsync(input, -1, default));
+        await Assert.ThrowsAsync<IOException>(() => S3MediaStore.ReadImageAsync(input, long.MaxValue, default));
+        Assert.Equal(input.ToArray(), await S3MediaStore.ReadImageAsync(input, 3, default));
         input.Position = 0;
-        await Assert.ThrowsAsync<EndOfStreamException>(() => R2MediaStore.ReadImageAsync(input, 4, default));
+        await Assert.ThrowsAsync<EndOfStreamException>(() => S3MediaStore.ReadImageAsync(input, 4, default));
     }
 
     [Theory]

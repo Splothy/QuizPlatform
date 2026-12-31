@@ -7,16 +7,17 @@ using Domain.Quizzes;
 using Domain.Quizzes.Editor;
 using Infrastructure.Administration;
 using Infrastructure.Persistence;
+using Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Editor;
 
 public sealed class MediaLibrary(ApplicationDbContext db, ICurrentAccount actor, IMediaStore storage,
-    TimeProvider clock, PublicationAccess access, EditorActivity activity, ImageProcessingQueue processing, MediaReader reader, IFileStorage legacy, AnalyticsCache cache) : IMediaLibrary
+    TimeProvider clock, PublicationAccess access, EditorActivity activity, ImageProcessingQueue processing,
+    MediaReader reader, IFileStorage legacy, AnalyticsCache cache, MediaStorageSettings settings) : IMediaLibrary
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private int Month => Now.Year * 100 + Now.Month;
-    internal const long StorageBudget = 10_000_000_000;
     internal const int WriteBudget = 1_000_000;
     internal const int ReadBudget = 10_000_000;
 
@@ -56,7 +57,7 @@ public sealed class MediaLibrary(ApplicationDbContext db, ICurrentAccount actor,
         var bytes = await db.MediaAssets.GroupBy(a => a.ObjectKey).Select(g => g.Max(a => a.SizeBytes)).SumAsync(token);
         var reads = usage?.Reads ?? 0;
         var writes = usage?.Writes ?? 0;
-        return new(bytes, reads, writes, month, bytes >= StorageBudget * 0.8 ||
+        return new(bytes, reads, writes, month, bytes >= settings.CapacityBytes * 0.8 ||
             reads >= ReadBudget * 0.8 || writes >= WriteBudget * 0.8);
     }
 
@@ -132,7 +133,7 @@ public sealed class MediaLibrary(ApplicationDbContext db, ICurrentAccount actor,
             WHERE storage_usage.writes < {WriteBudget * 9 / 10}
             """, token);
         var total = await db.MediaAssets.GroupBy(a => a.ObjectKey).Select(g => g.Max(a => a.SizeBytes)).SumAsync(token);
-        if (reserved == 0 || total + bytes.Length > StorageBudget * 9 / 10)
+        if (reserved == 0 || total + bytes.Length > settings.CapacityBytes * 9 / 10)
             throw EditorException.Conflict("Platform storage budget reached.");
         var extension = QuizMedia.ContentType(bytes) == QuizMedia.Png ? "png" : "webp";
         var asset = new MediaAsset

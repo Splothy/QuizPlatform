@@ -11,7 +11,7 @@
 1. Зроби резервну копію PostgreSQL. Під час запуску API застосовує міграції. Квізи навчальної версії стануть приватними чернетками SuperAdmin.
 2. Для Docker-сервісу задай `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection`, `DataProtection__Certificate`, `DataProtection__Password` та `Cors__AllowedOrigins__0` з точною адресою сайту на Vercel. Збережи сертифікат і пароль для наступних запусків. Для перевірки готовності використовуй `/health/ready`.
 3. У Vercel задай корінь `frontend`. Запити до `/api` проходять через Vercel. SignalR підключається напряму до `/hubs/live` на тому самому сервері Render.
-4. Для активації власника, реєстрації поштою і входу через Google див. [налаштування акаунтів](src/Api/ACCOUNTS.md). Для постійного зберігання зображень налаштуй [R2](src/Api/EDITOR.md). Файлова система Render Free тимчасова.
+4. Для активації власника, реєстрації поштою і входу через Google див. [налаштування акаунтів](src/Api/ACCOUNTS.md). Для постійного зберігання зображень налаштуй [Supabase Storage або R2](src/Api/EDITOR.md#налаштування). Файлова система Render Free тимчасова.
 
 ## Локальний запуск фронтенду
 

@@ -2,13 +2,15 @@ using Application.Administration;
 using Application.Quizzes.Editor;
 using Infrastructure.Editor;
 using Infrastructure.Persistence;
+using Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
 namespace Infrastructure.Administration;
 
 public sealed class TechnicalMonitoring(ApplicationDbContext db, TechnicalCounters counters, RuntimeSampler runtime,
-    IMediaLibrary media, AnalyticsCache cache, IConfiguration config, TimeProvider clock) : ITechnicalMonitoring
+    IMediaLibrary media, AnalyticsCache cache, IConfiguration config, TimeProvider clock,
+    MediaStorageSettings mediaSettings) : ITechnicalMonitoring
 {
     private sealed record Connections(long Local, long Active, long Total, int Maximum, long Games, int GameLimit);
     private sealed record Size(long Bytes);
@@ -53,8 +55,8 @@ public sealed class TechnicalMonitoring(ApplicationDbContext db, TechnicalCounte
             connections.Local, connections.Active, new(connections.Total, connections.Maximum));
 
         var usage = await media.UsageAsync(token);
-        var storage = new StorageMetrics(config.GetSection("R2").Exists() ? "R2" : "Local", usage.Month,
-            new(usage.Bytes, MediaLibrary.StorageBudget), new(usage.Reads, MediaLibrary.ReadBudget),
+        var storage = new StorageMetrics(mediaSettings.Provider, usage.Month,
+            new(usage.Bytes, mediaSettings.CapacityBytes), new(usage.Reads, MediaLibrary.ReadBudget),
             new(usage.Writes, MediaLibrary.WriteBudget));
         return new(now, runtime.Read(), api, database, signalRConnections, new(connections.Games, connections.GameLimit),
             storage, new(other.Sum(s => s.Emails), RuntimeSampler.Limit(config, "DailyEmailLimit")), cleanup);
